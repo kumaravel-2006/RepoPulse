@@ -10,4 +10,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByGithubId(Long githubId);
 
     Optional<User> findByUsername(String username);
+
+    Optional<User> findTopByOrderByIdDesc();
 }

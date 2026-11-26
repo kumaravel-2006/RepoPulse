@@ -17,20 +17,28 @@ public class UserService {
     }
 
     public User saveOrGetUser(Map<String, Object> githubUser) {
+        return saveOrGetUser(githubUser, null);
+    }
+
+    public User saveOrGetUser(Map<String, Object> githubUser, String accessToken) {
 
         Long githubId = ((Number) githubUser.get("id")).longValue();
         String username = (String) githubUser.get("login");
 
-        return userRepository.findByGithubId(githubId)
+        User user = userRepository.findByGithubId(githubId)
                 .orElseGet(() -> {
-
-                    User user = new User();
-
-                    user.setGithubId(githubId);
-                    user.setUsername(username);
-                    user.setCreatedAt(Instant.now());
-
-                    return userRepository.save(user);
+                    User newUser = new User();
+                    newUser.setGithubId(githubId);
+                    newUser.setUsername(username);
+                    newUser.setCreatedAt(Instant.now());
+                    return newUser;
                 });
+
+        user.setUsername(username);
+        if (accessToken != null && !accessToken.isBlank()) {
+            user.setGithubAccessToken(accessToken);
+        }
+
+        return userRepository.save(user);
     }
 }

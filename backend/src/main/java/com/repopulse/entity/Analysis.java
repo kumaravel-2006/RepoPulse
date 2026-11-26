@@ -37,31 +37,31 @@ public class Analysis {
     private String riskExplanation;
 
     @Column(name = "complexity_risk")
-    private double complexityRisk;
+    private Double complexityRisk;
 
     @Column(name = "coupling_risk")
-    private double couplingRisk;
+    private Double couplingRisk;
 
     @Column(name = "cohesion_risk")
-    private double cohesionRisk;
+    private Double cohesionRisk;
 
     @Column(name = "size_risk")
-    private double sizeRisk;
+    private Double sizeRisk;
 
     @Column(name = "code_smell_risk")
-    private double codeSmellRisk;
+    private Double codeSmellRisk;
 
     @Column(name = "dependency_risk")
-    private double dependencyRisk;
+    private Double dependencyRisk;
 
     @Column(name = "architecture_risk")
-    private double architectureRisk;
+    private Double architectureRisk;
 
     @Column(name = "churn_risk")
-    private double churnRisk;
+    private Double churnRisk;
 
     @Column(name = "hotspot_risk")
-    private double hotspotRisk;
+    private Double hotspotRisk;
 
     @Column(name = "total_files", nullable = false)
     private int totalFiles;
@@ -138,6 +138,9 @@ public class Analysis {
     @Column(name = "error_message")
     private String errorMessage;
 
+    @Column(name = "details_json")
+    private String detailsJson;
+
     public Analysis() {
     }
 
@@ -201,75 +204,75 @@ public class Analysis {
         this.riskExplanation = riskExplanation;
     }
 
-    public double getComplexityRisk() {
+    public Double getComplexityRisk() {
         return complexityRisk;
     }
 
-    public void setComplexityRisk(double complexityRisk) {
+    public void setComplexityRisk(Double complexityRisk) {
         this.complexityRisk = complexityRisk;
     }
 
-    public double getCouplingRisk() {
+    public Double getCouplingRisk() {
         return couplingRisk;
     }
 
-    public void setCouplingRisk(double couplingRisk) {
+    public void setCouplingRisk(Double couplingRisk) {
         this.couplingRisk = couplingRisk;
     }
 
-    public double getCohesionRisk() {
+    public Double getCohesionRisk() {
         return cohesionRisk;
     }
 
-    public void setCohesionRisk(double cohesionRisk) {
+    public void setCohesionRisk(Double cohesionRisk) {
         this.cohesionRisk = cohesionRisk;
     }
 
-    public double getSizeRisk() {
+    public Double getSizeRisk() {
         return sizeRisk;
     }
 
-    public void setSizeRisk(double sizeRisk) {
+    public void setSizeRisk(Double sizeRisk) {
         this.sizeRisk = sizeRisk;
     }
 
-    public double getCodeSmellRisk() {
+    public Double getCodeSmellRisk() {
         return codeSmellRisk;
     }
 
-    public void setCodeSmellRisk(double codeSmellRisk) {
+    public void setCodeSmellRisk(Double codeSmellRisk) {
         this.codeSmellRisk = codeSmellRisk;
     }
 
-    public double getDependencyRisk() {
+    public Double getDependencyRisk() {
         return dependencyRisk;
     }
 
-    public void setDependencyRisk(double dependencyRisk) {
+    public void setDependencyRisk(Double dependencyRisk) {
         this.dependencyRisk = dependencyRisk;
     }
 
-    public double getArchitectureRisk() {
+    public Double getArchitectureRisk() {
         return architectureRisk;
     }
 
-    public void setArchitectureRisk(double architectureRisk) {
+    public void setArchitectureRisk(Double architectureRisk) {
         this.architectureRisk = architectureRisk;
     }
 
-    public double getChurnRisk() {
+    public Double getChurnRisk() {
         return churnRisk;
     }
 
-    public void setChurnRisk(double churnRisk) {
+    public void setChurnRisk(Double churnRisk) {
         this.churnRisk = churnRisk;
     }
 
-    public double getHotspotRisk() {
+    public Double getHotspotRisk() {
         return hotspotRisk;
     }
 
-    public void setHotspotRisk(double hotspotRisk) {
+    public void setHotspotRisk(Double hotspotRisk) {
         this.hotspotRisk = hotspotRisk;
     }
 
@@ -475,5 +478,13 @@ public class Analysis {
 
     public void setErrorMessage(String errorMessage) {
         this.errorMessage = errorMessage;
+    }
+
+    public String getDetailsJson() {
+        return detailsJson;
+    }
+
+    public void setDetailsJson(String detailsJson) {
+        this.detailsJson = detailsJson;
     }
 }

@@ -1,7 +1,9 @@
 package com.repopulse.service;
 
+import com.github.javaparser.JavaParser;
+import com.github.javaparser.ParseProblemException;
+import com.github.javaparser.ParseResult;
 import com.github.javaparser.ParserConfiguration;
-import com.github.javaparser.StaticJavaParser;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
@@ -52,12 +54,19 @@ public class JavaAnalysisService {
     public CompilationUnit parseJavaFile(
             Path filePath) throws Exception {
 
-        StaticJavaParser
-                .getParserConfiguration()
-                .setLanguageLevel(
-                        ParserConfiguration.LanguageLevel.JAVA_21);
+        ParserConfiguration configuration =
+                new ParserConfiguration()
+                        .setLanguageLevel(
+                                ParserConfiguration.LanguageLevel.JAVA_21);
 
-        return StaticJavaParser.parse(filePath);
+        JavaParser javaParser = new JavaParser(configuration);
+        ParseResult<CompilationUnit> result = javaParser.parse(filePath);
+
+        if (!result.isSuccessful() || result.getResult().isEmpty()) {
+            throw new ParseProblemException(result.getProblems());
+        }
+
+        return result.getResult().get();
     }
 
     // --------------------------------------------------

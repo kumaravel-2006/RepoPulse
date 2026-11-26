@@ -1,0 +1,114 @@
+import axios from 'axios'
+
+const BACKEND_ORIGIN = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+
+const http = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL || '',
+  timeout: 60000,
+})
+
+export function getGitHubLoginUrl() {
+  return `${BACKEND_ORIGIN}/api/auth/github`
+}
+
+export async function getHealth() {
+  const { data } = await http.get('/api/health')
+  return data
+}
+
+export async function getCurrentUser(userId) {
+  const params = userId ? { userId } : undefined
+  const { data } = await http.get('/api/auth/me', { params })
+  return data
+}
+
+export async function getRepositories(userId) {
+  const params = userId ? { userId } : undefined
+  const { data } = await http.get('/api/repositories', { params })
+  return data
+}
+
+export async function getRepository(repositoryId) {
+  const { data } = await http.get(`/api/repositories/${repositoryId}`)
+  return data
+}
+
+export async function syncRepositories(userId) {
+  const { data } = await http.post('/api/repositories/sync', null, {
+    params: { userId },
+  })
+  return data
+}
+
+export async function getRepositoryBranches(repositoryId) {
+  const { data } = await http.get(`/api/repositories/${repositoryId}/branches`)
+  return data
+}
+
+export async function getRepositoryCommits(repositoryId) {
+  const { data } = await http.get(`/api/repositories/${repositoryId}/commits`)
+  return data
+}
+
+export async function compareRepositoryCommits(repositoryId, oldCommit, newCommit) {
+  const { data } = await http.get(`/api/repositories/${repositoryId}/diff`, {
+    params: { oldCommit, newCommit },
+  })
+  return data
+}
+
+export async function getRepositoryPushes(repositoryId) {
+  const { data } = await http.get(`/api/repositories/${repositoryId}/pushes`)
+  return data
+}
+
+export async function triggerAnalysis(repositoryId) {
+  const { data } = await http.post(`/api/analyses/repositories/${repositoryId}`)
+  return data
+}
+
+export async function runSyncAnalysis(repositoryId) {
+  const { data } = await http.get(`/api/git/analyze/${repositoryId}`)
+  return data
+}
+
+export async function getAnalysis(analysisId) {
+  const { data } = await http.get(`/api/analyses/${analysisId}`)
+  return data
+}
+
+export async function getAnalysisStatus(analysisId) {
+  const { data } = await http.get(`/api/analyses/${analysisId}/status`)
+  return data
+}
+
+export async function getRepositoryAnalyses(repositoryId, status) {
+  const params = status ? { status } : undefined
+  const { data } = await http.get(`/api/analyses/repositories/${repositoryId}`, { params })
+  return data
+}
+
+export async function getLatestRepositoryAnalysis(repositoryId) {
+  const { data } = await http.get(`/api/analyses/repositories/${repositoryId}/latest`)
+  return data
+}
+
+export async function getAllAnalyses(status) {
+  const params = status ? { status } : undefined
+  const { data } = await http.get('/api/analyses', { params })
+  return data
+}
+
+export async function getPullRequestAnalyses(repositoryId) {
+  const { data } = await http.get(`/api/pull-requests/repositories/${repositoryId}`)
+  return data
+}
+
+export async function getPullRequestAnalysis(prAnalysisId) {
+  const { data } = await http.get(`/api/pull-requests/analyses/${prAnalysisId}`)
+  return data
+}
+
+export function getWebhookEndpointUrl() {
+  return `${BACKEND_ORIGIN}/api/webhooks/github`
+}

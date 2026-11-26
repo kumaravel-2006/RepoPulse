@@ -16,6 +16,53 @@ spring:
         jdbc:
           time_zone: Asia/Kolkata
 
+  kafka:
+    bootstrap-servers: localhost:9092
+
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      acks: all
+      retries: 3
+      properties:
+        enable.idempotence: true
+
+    consumer:
+      group-id: repopulse-analysis-workers
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      max-poll-records: 1
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+        spring.json.trusted.packages: com.repopulse.dto
+        spring.json.value.default.type: com.repopulse.dto.AnalysisJob
+        spring.json.use.type.headers: false
+
+repopulse:
+  kafka:
+    analysis-topic: analysis-jobs
+    analysis-dlt-topic: analysis-jobs.DLT
+    pr-analysis-topic: pr-analysis-jobs
+    pr-analysis-dlt-topic: pr-analysis-jobs.DLT
+    partitions: 3
+    replication-factor: 1
+    consumer:
+      concurrency: 3
+    retry:
+      max-attempts: 3
+      initial-interval-ms: 2000
+      multiplier: 2.0
+      max-interval-ms: 10000
+  worker:
+    workspace-dir: ${java.io.tmpdir}/repopulse-workspaces
+  frontend:
+    url: ${FRONTEND_URL:http://localhost:5173}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
+
 server:
   port: 8080
 
@@ -30,3 +77,6 @@ github:
     client-id: ${GITHUB_CLIENT_ID}
     client-secret: ${GITHUB_CLIENT_SECRET}
     redirect-uri: http://localhost:8080/api/auth/github/callback
+  webhook:
+    secret: ${GITHUB_WEBHOOK_SECRET:}
+    token: ${GITHUB_TOKEN:}
