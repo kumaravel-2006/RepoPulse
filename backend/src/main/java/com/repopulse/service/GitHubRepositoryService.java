@@ -41,31 +41,12 @@ public class GitHubRepositoryService {
         return githubRepositoryRepository
                 .findByGithubId(githubId)
                 .orElseGet(() -> {
-
-                    GitHubRepository repository =
-                            new GitHubRepository();
-
-                    repository.setUser(user);
-                    repository.setGithubId(githubId);
-                    repository.setName(
-                            (String) data.get("name"));
-                    repository.setFullName(
-                            (String) data.get("full_name"));
-                    repository.setCloneUrl(
-                            (String) data.get("clone_url"));
-                    repository.setDefaultBranch(
-                            (String) data.get("default_branch"));
-                    repository.setCreatedAt(
-                            Instant.parse(
-                                    (String) data.get("created_at")));
-                    repository.setUpdatedAt(
-                            Instant.parse(
-                                    (String) data.get("updated_at")));
-
-                    return githubRepositoryRepository
-                            .save(repository);
+                    GitHubRepository repository = new GitHubRepository();
+                    populateRepository(repository, data, user, githubId);
+                    return githubRepositoryRepository.save(repository);
                 });
     }
+
     public int saveRepositories(
             String accessToken,
             User user) {
@@ -80,38 +61,34 @@ public class GitHubRepositoryService {
             Long githubId =
                     ((Number) data.get("id")).longValue();
 
-            if (githubRepositoryRepository
-                    .findByGithubId(githubId)
-                    .isPresent()) {
+            var existing = githubRepositoryRepository.findByGithubId(githubId);
+            boolean isNew = existing.isEmpty();
 
-                continue;
-            }
-
-            GitHubRepository repository =
-                    new GitHubRepository();
-
-            repository.setUser(user);
-            repository.setGithubId(githubId);
-            repository.setName(
-                    (String) data.get("name"));
-            repository.setFullName(
-                    (String) data.get("full_name"));
-            repository.setCloneUrl(
-                    (String) data.get("clone_url"));
-            repository.setDefaultBranch(
-                    (String) data.get("default_branch"));
-            repository.setCreatedAt(
-                    Instant.parse(
-                            (String) data.get("created_at")));
-            repository.setUpdatedAt(
-                    Instant.parse(
-                            (String) data.get("updated_at")));
-
+            GitHubRepository repository = existing.orElseGet(GitHubRepository::new);
+            populateRepository(repository, data, user, githubId);
             githubRepositoryRepository.save(repository);
 
-            savedCount++;
+            if (isNew) {
+                savedCount++;
+            }
         }
 
         return savedCount;
+    }
+
+    private void populateRepository(
+            GitHubRepository repository,
+            Map<String, Object> data,
+            User user,
+            Long githubId) {
+
+        repository.setUser(user);
+        repository.setGithubId(githubId);
+        repository.setName((String) data.get("name"));
+        repository.setFullName((String) data.get("full_name"));
+        repository.setCloneUrl((String) data.get("clone_url"));
+        repository.setDefaultBranch((String) data.get("default_branch"));
+        repository.setCreatedAt(Instant.parse((String) data.get("created_at")));
+        repository.setUpdatedAt(Instant.parse((String) data.get("updated_at")));
     }
 }

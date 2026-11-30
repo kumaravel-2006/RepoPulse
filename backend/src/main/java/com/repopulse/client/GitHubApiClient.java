@@ -34,15 +34,34 @@ public class GitHubApiClient {
                 .body(Map.class);
     }
 
+    @SuppressWarnings("unchecked")
     public List<Map<String, Object>> getRepositories(String accessToken) {
+        final int perPage = 100;
+        final int maxPages = 50;
+        List<Map<String, Object>> allRepositories = new java.util.ArrayList<>();
 
-        return restClient
-                .get()
-                .uri("/user/repos")
-                .header("Authorization", "Bearer " + accessToken)
-                .accept(MediaType.APPLICATION_JSON)
-                .retrieve()
-                .body(List.class);
+        for (int page = 1; page <= maxPages; page++) {
+            List<Map<String, Object>> batch = restClient
+                    .get()
+                    .uri("/user/repos?per_page={perPage}&page={page}&sort=updated&direction=desc",
+                            perPage, page)
+                    .header("Authorization", "Bearer " + accessToken)
+                    .accept(MediaType.APPLICATION_JSON)
+                    .retrieve()
+                    .body(List.class);
+
+            if (batch == null || batch.isEmpty()) {
+                break;
+            }
+
+            allRepositories.addAll(batch);
+
+            if (batch.size() < perPage) {
+                break;
+            }
+        }
+
+        return allRepositories;
     }
 
     public Map<String, Object> getRepository(
@@ -169,7 +188,7 @@ public class GitHubApiClient {
 
         RestClient.RequestHeadersSpec<?> request = restClient
                 .get()
-                .uri("/repos/{owner}/{repo}/branches?per_page=50", owner, repositoryName)
+                .uri("/repos/{owner}/{repo}/branches?per_page=100", owner, repositoryName)
                 .accept(MediaType.APPLICATION_JSON);
 
         if (accessToken != null && !accessToken.isBlank()) {
@@ -188,16 +207,27 @@ public class GitHubApiClient {
                 .toList();
     }
 
-    @SuppressWarnings("unchecked")
     public List<CommitInfo> getRepositoryCommits(
             String accessToken,
             String owner,
             String repositoryName) {
+        return getRepositoryCommits(accessToken, owner, repositoryName, null);
+    }
 
-        RestClient.RequestHeadersSpec<?> request = restClient
-                .get()
-                .uri("/repos/{owner}/{repo}/commits?per_page=30", owner, repositoryName)
-                .accept(MediaType.APPLICATION_JSON);
+    @SuppressWarnings("unchecked")
+    public List<CommitInfo> getRepositoryCommits(
+            String accessToken,
+            String owner,
+            String repositoryName,
+            String branchOrSha) {
+
+        String uri = (branchOrSha != null && !branchOrSha.isBlank())
+                ? "/repos/{owner}/{repo}/commits?per_page=100&sha={sha}"
+                : "/repos/{owner}/{repo}/commits?per_page=100";
+
+        RestClient.RequestHeadersSpec<?> request = (branchOrSha != null && !branchOrSha.isBlank())
+                ? restClient.get().uri(uri, owner, repositoryName, branchOrSha).accept(MediaType.APPLICATION_JSON)
+                : restClient.get().uri(uri, owner, repositoryName).accept(MediaType.APPLICATION_JSON);
 
         if (accessToken != null && !accessToken.isBlank()) {
             request = request.header("Authorization", "Bearer " + accessToken);

@@ -5,6 +5,7 @@ import com.repopulse.dto.*;
 import org.springframework.stereotype.Service;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -12,6 +13,8 @@ import java.util.Set;
 public class JavaRepositoryAnalysisService {
 
     private final JavaAnalysisService javaAnalysisService;
+    private final PythonAnalysisService pythonAnalysisService;
+    private final CodeSmellService codeSmellService;
     private final RiskScoreService riskScoreService;
     private final DependencyGraphService dependencyGraphService;
     private final PackageDependencyGraphService packageDependencyGraphService;
@@ -27,8 +30,60 @@ public class JavaRepositoryAnalysisService {
             CircularDependencyService circularDependencyService,
             ArchitectureViolationService architectureViolationService,
             GitHistoryService gitHistoryService) {
+        this(
+                javaAnalysisService,
+                new PythonAnalysisService(),
+                javaAnalysisService != null && javaAnalysisService.getCodeSmellService() != null
+                        ? javaAnalysisService.getCodeSmellService()
+                        : new CodeSmellService(),
+                riskScoreService,
+                dependencyGraphService,
+                packageDependencyGraphService,
+                circularDependencyService,
+                architectureViolationService,
+                gitHistoryService
+        );
+    }
+
+    public JavaRepositoryAnalysisService(
+            JavaAnalysisService javaAnalysisService,
+            PythonAnalysisService pythonAnalysisService,
+            RiskScoreService riskScoreService,
+            DependencyGraphService dependencyGraphService,
+            PackageDependencyGraphService packageDependencyGraphService,
+            CircularDependencyService circularDependencyService,
+            ArchitectureViolationService architectureViolationService,
+            GitHistoryService gitHistoryService) {
+        this(
+                javaAnalysisService,
+                pythonAnalysisService,
+                javaAnalysisService != null && javaAnalysisService.getCodeSmellService() != null
+                        ? javaAnalysisService.getCodeSmellService()
+                        : new CodeSmellService(),
+                riskScoreService,
+                dependencyGraphService,
+                packageDependencyGraphService,
+                circularDependencyService,
+                architectureViolationService,
+                gitHistoryService
+        );
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public JavaRepositoryAnalysisService(
+            JavaAnalysisService javaAnalysisService,
+            PythonAnalysisService pythonAnalysisService,
+            CodeSmellService codeSmellService,
+            RiskScoreService riskScoreService,
+            DependencyGraphService dependencyGraphService,
+            PackageDependencyGraphService packageDependencyGraphService,
+            CircularDependencyService circularDependencyService,
+            ArchitectureViolationService architectureViolationService,
+            GitHistoryService gitHistoryService) {
 
         this.javaAnalysisService = javaAnalysisService;
+        this.pythonAnalysisService = pythonAnalysisService;
+        this.codeSmellService = codeSmellService != null ? codeSmellService : new CodeSmellService();
         this.riskScoreService = riskScoreService;
         this.dependencyGraphService = dependencyGraphService;
         this.packageDependencyGraphService = packageDependencyGraphService;
@@ -42,59 +97,64 @@ public class JavaRepositoryAnalysisService {
             String repositoryName) throws Exception {
 
         // --------------------------------------------------
-        // FIND JAVA FILES
+        // LANGUAGE DETECTION & FILE ANALYSIS (JAVA + PYTHON)
         // --------------------------------------------------
 
         List<Path> javaFiles =
                 javaAnalysisService
                         .findJavaFiles(repositoryPath);
 
+        boolean hasPythonFiles =
+                pythonAnalysisService
+                        .hasPythonFiles(repositoryPath);
 
-        // --------------------------------------------------
-        // BUILD GLOBAL REPOSITORY CLASS SET
-        // --------------------------------------------------
+        List<JavaFileAnalysis> fileAnalyses = new ArrayList<>();
 
-        Set<String> repositoryClasses =
-                javaAnalysisService
-                        .findRepositoryClasses(javaFiles);
+        if (!javaFiles.isEmpty()) {
+            Set<String> repositoryClasses =
+                    javaAnalysisService
+                            .findRepositoryClasses(javaFiles);
 
+            javaFiles.stream()
+                    .map(file -> {
+                        try {
+                            return javaAnalysisService
+                                    .analyzeJavaFile(
+                                            file,
+                                            repositoryClasses
+                                    );
+                        } catch (Exception e) {
+                            return new JavaFileAnalysis(
+                                    file.toString(),
+                                    0,
+                                    List.of(),
+                                    List.of(),
+                                    List.of(),
+                                    List.of(),
+                                    e.getMessage()
+                            );
+                        }
+                    })
+                    .forEach(fileAnalyses::add);
+        }
 
-        // --------------------------------------------------
-        // ANALYZE ALL JAVA FILES
-        // --------------------------------------------------
-
-        List<JavaFileAnalysis> fileAnalyses =
-                javaFiles.stream()
-                        .map(file -> {
-
-                            try {
-
-                                return javaAnalysisService
-                                        .analyzeJavaFile(
-                                                file,
-                                                repositoryClasses
-                                        );
-
-                            } catch (Exception e) {
-
-                                return new JavaFileAnalysis(
-                                        file.toString(),
-                                        0,
-                                        List.of(),
-                                        List.of(),
-                                        List.of(),
-                                        List.of(),
-                                        e.getMessage()
-                                );
-                            }
-
-                        })
-                        .toList();
+        if (hasPythonFiles) {
+            fileAnalyses.addAll(
+                    pythonAnalysisService.analyzeRepository(repositoryPath)
+            );
+        }
 
 
         // --------------------------------------------------
-        // CODE SMELLS
+        // ADAPTIVE CODE SMELLS (PASS 2)
         // --------------------------------------------------
+
+        SmellThresholds adaptiveThresholds =
+                codeSmellService.calculateAdaptiveThresholds(fileAnalyses);
+
+        fileAnalyses = new ArrayList<>(
+                codeSmellService.applyThresholds(fileAnalyses, adaptiveThresholds)
+        );
 
         List<CodeSmell> allCodeSmells =
                 fileAnalyses.stream()
@@ -471,7 +531,11 @@ public class JavaRepositoryAnalysisService {
                         ownership,
 
                         // Risk
-                        null
+                        null,
+
+                        // Dependency Graphs
+                        dependencyGraph,
+                        packageDependencyGraph
                 );
 
 
@@ -544,7 +608,11 @@ public class JavaRepositoryAnalysisService {
                 analysis.ownership(),
 
                 // Risk
-                riskScore
+                riskScore,
+
+                // Dependency Graphs
+                dependencyGraph,
+                packageDependencyGraph
         );
     }
 

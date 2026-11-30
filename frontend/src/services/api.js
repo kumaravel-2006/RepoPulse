@@ -45,8 +45,9 @@ export async function getRepositoryBranches(repositoryId) {
   return data
 }
 
-export async function getRepositoryCommits(repositoryId) {
-  const { data } = await http.get(`/api/repositories/${repositoryId}/commits`)
+export async function getRepositoryCommits(repositoryId, branch) {
+  const params = branch ? { branch } : undefined
+  const { data } = await http.get(`/api/repositories/${repositoryId}/commits`, { params })
   return data
 }
 

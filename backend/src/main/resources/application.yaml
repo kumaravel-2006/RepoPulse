@@ -58,6 +58,9 @@ repopulse:
       max-interval-ms: 10000
   worker:
     workspace-dir: ${java.io.tmpdir}/repopulse-workspaces
+  python:
+    executable: ${PYTHON_EXECUTABLE:python}
+    timeout-seconds: ${PYTHON_TIMEOUT_SECONDS:120}
   frontend:
     url: ${FRONTEND_URL:http://localhost:5173}
   cors:

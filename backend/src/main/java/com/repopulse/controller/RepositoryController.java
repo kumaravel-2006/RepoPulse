@@ -113,39 +113,47 @@ public class RepositoryController {
             @PathVariable Long repositoryId) throws Exception {
 
         GitHubRepository repository = findRepository(repositoryId);
-        Path localPath = Path.of("repo-test-" + repositoryId);
-        if (Files.isDirectory(localPath)) {
-            return ResponseEntity.ok(gitService.readBranches(localPath.toString()));
-        }
-
         String[] ownerAndRepo = splitFullName(repository.getFullName());
-        return ResponseEntity.ok(
-                gitHubApiClient.getRepositoryBranches(
-                        resolveToken(repository),
-                        ownerAndRepo[0],
-                        ownerAndRepo[1]
-                )
-        );
+        try {
+            return ResponseEntity.ok(
+                    gitHubApiClient.getRepositoryBranches(
+                            resolveToken(repository),
+                            ownerAndRepo[0],
+                            ownerAndRepo[1]
+                    )
+            );
+        } catch (Exception ex) {
+            Path localPath = Path.of("repo-test-" + repositoryId);
+            if (Files.isDirectory(localPath)) {
+                return ResponseEntity.ok(gitService.readBranches(localPath.toString()));
+            }
+            throw ex;
+        }
     }
 
     @GetMapping("/{repositoryId}/commits")
     public ResponseEntity<List<CommitInfo>> getCommits(
-            @PathVariable Long repositoryId) throws Exception {
+            @PathVariable Long repositoryId,
+            @RequestParam(required = false) String branch) throws Exception {
 
         GitHubRepository repository = findRepository(repositoryId);
-        Path localPath = Path.of("repo-test-" + repositoryId);
-        if (Files.isDirectory(localPath)) {
-            return ResponseEntity.ok(gitService.readCommits(localPath.toString()));
-        }
-
         String[] ownerAndRepo = splitFullName(repository.getFullName());
-        return ResponseEntity.ok(
-                gitHubApiClient.getRepositoryCommits(
-                        resolveToken(repository),
-                        ownerAndRepo[0],
-                        ownerAndRepo[1]
-                )
-        );
+        try {
+            return ResponseEntity.ok(
+                    gitHubApiClient.getRepositoryCommits(
+                            resolveToken(repository),
+                            ownerAndRepo[0],
+                            ownerAndRepo[1],
+                            branch
+                    )
+            );
+        } catch (Exception ex) {
+            Path localPath = Path.of("repo-test-" + repositoryId);
+            if (Files.isDirectory(localPath)) {
+                return ResponseEntity.ok(gitService.readCommits(localPath.toString()));
+            }
+            throw ex;
+        }
     }
 
     @GetMapping("/{repositoryId}/diff")
@@ -155,23 +163,26 @@ public class RepositoryController {
             @RequestParam String newCommit) throws Exception {
 
         GitHubRepository repository = findRepository(repositoryId);
-        Path localPath = Path.of("repo-test-" + repositoryId);
-        if (Files.isDirectory(localPath)) {
-            return ResponseEntity.ok(
-                    gitService.readDiff(localPath.toString(), oldCommit, newCommit)
-            );
-        }
-
         String[] ownerAndRepo = splitFullName(repository.getFullName());
-        return ResponseEntity.ok(
-                gitHubApiClient.compareCommits(
-                        resolveToken(repository),
-                        ownerAndRepo[0],
-                        ownerAndRepo[1],
-                        oldCommit,
-                        newCommit
-                )
-        );
+        try {
+            return ResponseEntity.ok(
+                    gitHubApiClient.compareCommits(
+                            resolveToken(repository),
+                            ownerAndRepo[0],
+                            ownerAndRepo[1],
+                            oldCommit,
+                            newCommit
+                    )
+            );
+        } catch (Exception ex) {
+            Path localPath = Path.of("repo-test-" + repositoryId);
+            if (Files.isDirectory(localPath)) {
+                return ResponseEntity.ok(
+                        gitService.readDiff(localPath.toString(), oldCommit, newCommit)
+                );
+            }
+            throw ex;
+        }
     }
 
     @GetMapping("/{repositoryId}/pushes")

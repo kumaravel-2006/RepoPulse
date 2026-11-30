@@ -16,7 +16,9 @@ public record AnalysisDetails(
         List<FileChurn> fileChurn,
         List<ContributorAnalysis> contributors,
         List<HotspotAnalysis> hotspots,
-        List<FileOwnership> ownership
+        List<FileOwnership> ownership,
+        DependencyGraph dependencyGraph,
+        PackageDependencyGraph packageDependencyGraph
 ) {
     public static AnalysisDetails from(JavaRepositoryAnalysis result) {
         return new AnalysisDetails(
@@ -27,7 +29,9 @@ public record AnalysisDetails(
                 result.fileChurn(),
                 result.contributors(),
                 result.hotspots(),
-                result.ownership()
+                result.ownership(),
+                result.dependencyGraph(),
+                result.packageDependencyGraph()
         );
     }
 }

@@ -93,7 +93,7 @@ class RepositoryControllerTest {
 
         when(gitHubApiClient.getRepositoryBranches("gho_token", "svkum", "repopulse"))
                 .thenReturn(List.of("main", "dev"));
-        when(gitHubApiClient.getRepositoryCommits("gho_token", "svkum", "repopulse"))
+        when(gitHubApiClient.getRepositoryCommits("gho_token", "svkum", "repopulse", null))
                 .thenReturn(List.of(new CommitInfo("abc123", "svkum", "init", Instant.now())));
         when(gitHubApiClient.compareCommits("gho_token", "svkum", "repopulse", "111", "222"))
                 .thenReturn(List.of("MODIFIED : App.java"));

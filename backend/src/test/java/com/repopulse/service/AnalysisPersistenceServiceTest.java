@@ -8,6 +8,7 @@ import com.repopulse.entity.Analysis;
 import com.repopulse.entity.AnalysisStatus;
 import com.repopulse.entity.GitHubRepository;
 import com.repopulse.entity.RiskLevel;
+import com.repopulse.entity.User;
 import com.repopulse.exception.NonRetryableAnalysisException;
 import com.repopulse.repository.AnalysisRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,8 +43,11 @@ class AnalysisPersistenceServiceTest {
     @BeforeEach
     void setUp() {
         persistenceService = new AnalysisPersistenceService(analysisRepository);
+        User user = new User();
+        user.setGithubAccessToken("gho_test_token");
         repository = new GitHubRepository();
         ReflectionTestUtils.setField(repository, "id", 5L);
+        repository.setUser(user);
         repository.setFullName("owner/repopulse");
         repository.setCloneUrl("https://github.com/owner/repopulse.git");
     }
@@ -78,6 +82,7 @@ class AnalysisPersistenceServiceTest {
         assertThat(result.get().repositoryId()).isEqualTo(5L);
         assertThat(result.get().repositoryFullName()).isEqualTo("owner/repopulse");
         assertThat(result.get().cloneUrl()).isEqualTo("https://github.com/owner/repopulse.git");
+        assertThat(result.get().githubAccessToken()).isEqualTo("gho_test_token");
     }
 
     @Test

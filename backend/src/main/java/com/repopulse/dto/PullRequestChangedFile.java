@@ -13,6 +13,10 @@ public record PullRequestChangedFile(
         return filename != null && filename.endsWith(".java");
     }
 
+    public boolean isPythonFile() {
+        return filename != null && filename.endsWith(".py");
+    }
+
     public boolean isDeleted() {
         return "removed".equalsIgnoreCase(status) || "DELETE".equalsIgnoreCase(status);
     }

@@ -27,13 +27,25 @@ public class GitService {
     public String cloneRepository(
             String cloneUrl,
             String localPath) throws Exception {
+        return cloneRepository(cloneUrl, localPath, null);
+    }
+
+    public String cloneRepository(
+            String cloneUrl,
+            String localPath,
+            String accessToken) throws Exception {
 
         File directory = new File(localPath);
-
-        try (Git ignored = Git.cloneRepository()
+        CloneCommand cloneCommand = Git.cloneRepository()
                 .setURI(cloneUrl)
-                .setDirectory(directory)
-                .call()) {
+                .setDirectory(directory);
+
+        UsernamePasswordCredentialsProvider credentials = buildCredentialsProvider(accessToken);
+        if (credentials != null) {
+            cloneCommand.setCredentialsProvider(credentials);
+        }
+
+        try (Git ignored = cloneCommand.call()) {
             return directory.getAbsolutePath();
         }
     }
@@ -50,10 +62,7 @@ public class GitService {
                 .setURI(cloneUrl)
                 .setDirectory(directory);
 
-        UsernamePasswordCredentialsProvider credentials =
-                (accessToken != null && !accessToken.isBlank())
-                        ? new UsernamePasswordCredentialsProvider("x-access-token", accessToken)
-                        : null;
+        UsernamePasswordCredentialsProvider credentials = buildCredentialsProvider(accessToken);
         if (credentials != null) {
             cloneCommand.setCredentialsProvider(credentials);
         }
@@ -76,6 +85,13 @@ public class GitService {
             }
             return directory.getAbsolutePath();
         }
+    }
+
+    private UsernamePasswordCredentialsProvider buildCredentialsProvider(String accessToken) {
+        if (accessToken == null || accessToken.isBlank()) {
+            return null;
+        }
+        return new UsernamePasswordCredentialsProvider("x-access-token", accessToken);
     }
 
     public List<PullRequestChangedFile> readChangedFiles(

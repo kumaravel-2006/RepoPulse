@@ -105,7 +105,8 @@ public class AnalysisPersistenceService {
                 claimed.getId(),
                 repository.getId(),
                 repository.getFullName(),
-                repository.getCloneUrl()
+                repository.getCloneUrl(),
+                repository.getUser() != null ? repository.getUser().getGithubAccessToken() : null
         ));
     }
 

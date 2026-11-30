@@ -19,7 +19,7 @@ public interface AnalysisRepository extends JpaRepository<Analysis, Long> {
 
     List<Analysis> findByStatus(AnalysisStatus status);
 
-    @Query("SELECT a FROM Analysis a JOIN FETCH a.repository WHERE a.id = :id")
+    @Query("SELECT a FROM Analysis a JOIN FETCH a.repository r LEFT JOIN FETCH r.user WHERE a.id = :id")
     Optional<Analysis> findWithRepositoryById(@Param("id") Long id);
 
     @Query("SELECT a FROM Analysis a JOIN FETCH a.repository WHERE a.repository.id = :repositoryId ORDER BY a.id DESC")

@@ -35,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -74,7 +75,8 @@ class AnalysisWorkerServiceTest {
                 42L,
                 5L,
                 "owner/repopulse",
-                "https://github.com/owner/repopulse.git"
+                "https://github.com/owner/repopulse.git",
+                "user-oauth-token"
         );
         JavaRepositoryAnalysis result = sampleResult("owner/repopulse");
 
@@ -88,7 +90,11 @@ class AnalysisWorkerServiceTest {
             capturedClonePath.set(path);
             Files.writeString(path.resolve("Sample.java"), "class Sample {}");
             return localPath;
-        }).when(gitService).cloneRepository(eq("https://github.com/owner/repopulse.git"), anyString());
+        }).when(gitService).cloneRepository(
+                eq("https://github.com/owner/repopulse.git"),
+                anyString(),
+                eq("user-oauth-token")
+        );
 
         when(repositoryAnalysisService.analyzeRepository(any(Path.class), eq("owner/repopulse")))
                 .thenReturn(result);
@@ -101,12 +107,41 @@ class AnalysisWorkerServiceTest {
     }
 
     @Test
+    void processShouldUseFallbackTokenWhenUserTokenIsBlank() throws Exception {
+        AnalysisWorkerService workerWithFallback = new AnalysisWorkerService(
+                persistenceService,
+                gitService,
+                repositoryAnalysisService,
+                tempWorkspaceRoot.toString(),
+                "fallback-token"
+        );
+        ClaimedAnalysis claimed = new ClaimedAnalysis(
+                42L,
+                5L,
+                "owner/repopulse",
+                "https://github.com/owner/repopulse.git",
+                "  "
+        );
+        JavaRepositoryAnalysis result = sampleResult("owner/repopulse");
+        when(persistenceService.tryClaimForExecution(42L, 5L)).thenReturn(Optional.of(claimed));
+        when(gitService.cloneRepository(eq("https://github.com/owner/repopulse.git"), anyString(), eq("fallback-token")))
+                .thenAnswer(inv -> inv.getArgument(1));
+        when(repositoryAnalysisService.analyzeRepository(any(Path.class), eq("owner/repopulse")))
+                .thenReturn(result);
+
+        workerWithFallback.process(new AnalysisJob(42L, 5L));
+
+        verify(gitService).cloneRepository(eq("https://github.com/owner/repopulse.git"), anyString(), eq("fallback-token"));
+        verify(persistenceService).completeAnalysis(42L, result);
+    }
+
+    @Test
     void processShouldSkipDuplicateMessageWhenClaimReturnsEmpty() throws Exception {
         when(persistenceService.tryClaimForExecution(42L, 5L)).thenReturn(Optional.empty());
 
         workerService.process(new AnalysisJob(42L, 5L));
 
-        verify(gitService, never()).cloneRepository(anyString(), anyString());
+        verify(gitService, never()).cloneRepository(anyString(), anyString(), any());
         verify(repositoryAnalysisService, never()).analyzeRepository(any(), anyString());
         verify(persistenceService, never()).completeAnalysis(any(), any());
     }
@@ -120,7 +155,7 @@ class AnalysisWorkerServiceTest {
                 "https://github.com/owner/repopulse.git"
         );
         when(persistenceService.tryClaimForExecution(42L, 5L)).thenReturn(Optional.of(claimed));
-        when(gitService.cloneRepository(anyString(), anyString()))
+        when(gitService.cloneRepository(anyString(), anyString(), isNull()))
                 .thenThrow(new TransportException("Temporary GitHub timeout"));
 
         assertThatThrownBy(() -> workerService.process(new AnalysisJob(42L, 5L)))
@@ -142,7 +177,7 @@ class AnalysisWorkerServiceTest {
                 "invalid://remote"
         );
         when(persistenceService.tryClaimForExecution(42L, 5L)).thenReturn(Optional.of(claimed));
-        when(gitService.cloneRepository(anyString(), anyString()))
+        when(gitService.cloneRepository(anyString(), anyString(), isNull()))
                 .thenThrow(new InvalidRemoteException("Invalid remote URL"));
 
         assertThatThrownBy(() -> workerService.process(new AnalysisJob(42L, 5L)))

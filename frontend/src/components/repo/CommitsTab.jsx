@@ -1,13 +1,33 @@
 import { useState } from 'react'
-import { compareRepositoryCommits } from '../../services/api'
+import { compareRepositoryCommits, getRepositoryCommits } from '../../services/api'
 import { extractApiError, formatDateTime, shortSha } from '../../utils/formatters'
 
 export default function CommitsTab({ repositoryId, branches, commits, loading, onReload }) {
+  const [selectedBranch, setSelectedBranch] = useState('')
+  const [branchCommits, setBranchCommits] = useState(null)
+  const [branchLoading, setBranchLoading] = useState(false)
   const [oldCommit, setOldCommit] = useState('')
   const [newCommit, setNewCommit] = useState('')
   const [diffEntries, setDiffEntries] = useState(null)
   const [diffLoading, setDiffLoading] = useState(false)
   const [diffError, setDiffError] = useState(null)
+
+  const displayedCommits = branchCommits !== null ? branchCommits : commits
+
+  const handleBranchChange = async (branch) => {
+    setSelectedBranch(branch)
+    if (!branch) {
+      setBranchCommits(null)
+      return
+    }
+    setBranchLoading(true)
+    try {
+      const list = await getRepositoryCommits(repositoryId, branch)
+      setBranchCommits(Array.isArray(list) ? list : [])
+    } finally {
+      setBranchLoading(false)
+    }
+  }
 
   const handleCompare = async (e) => {
     e.preventDefault()
@@ -111,12 +131,24 @@ export default function CommitsTab({ repositoryId, branches, commits, loading, o
       </div>
 
       <div className="card">
-        <div className="card-header">
-          <h3 className="card-title">Commit History ({commits.length})</h3>
+        <div className="card-header" style={{ flexWrap: 'wrap' }}>
+          <h3 className="card-title">Commit History ({displayedCommits.length})</h3>
+          {branches.length > 0 && (
+            <select
+              className="select"
+              value={selectedBranch}
+              onChange={(e) => handleBranchChange(e.target.value)}
+            >
+              <option value="">Default Branch</option>
+              {branches.map((b) => (
+                <option key={b} value={b}>{b}</option>
+              ))}
+            </select>
+          )}
         </div>
-        {loading ? (
+        {loading || branchLoading ? (
           <div className="empty-state">Loading commits...</div>
-        ) : commits.length === 0 ? (
+        ) : displayedCommits.length === 0 ? (
           <div className="empty-state">No commits available.</div>
         ) : (
           <div className="table-wrap">
@@ -131,7 +163,7 @@ export default function CommitsTab({ repositoryId, branches, commits, loading, o
                 </tr>
               </thead>
               <tbody>
-                {commits.map((commit) => (
+                {displayedCommits.map((commit) => (
                   <tr key={commit.hash}>
                     <td className="mono" style={{ color: 'var(--accent-primary)' }}>{shortSha(commit.hash)}</td>
                     <td>{commit.message}</td>

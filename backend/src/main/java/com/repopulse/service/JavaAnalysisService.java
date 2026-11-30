@@ -47,6 +47,10 @@ public class JavaAnalysisService {
         this.codeSmellService = codeSmellService;
     }
 
+    public CodeSmellService getCodeSmellService() {
+        return codeSmellService;
+    }
+
     // --------------------------------------------------
     // PARSE JAVA FILE
     // --------------------------------------------------
@@ -215,6 +219,16 @@ public class JavaAnalysisService {
     public JavaFileAnalysis analyzeJavaFile(
             Path filePath,
             Set<String> repositoryClasses) throws Exception {
+        return analyzeJavaFile(filePath, repositoryClasses, SmellThresholds.DEFAULT);
+    }
+
+    public JavaFileAnalysis analyzeJavaFile(
+            Path filePath,
+            Set<String> repositoryClasses,
+            SmellThresholds thresholds) throws Exception {
+
+        SmellThresholds effectiveThresholds =
+                thresholds != null ? thresholds : SmellThresholds.DEFAULT;
 
         CompilationUnit compilationUnit =
                 parseJavaFile(filePath);
@@ -233,11 +247,19 @@ public class JavaAnalysisService {
 
         List<CodeSmell> codeSmells = new ArrayList<>();
 
-        codeSmells.addAll(codeSmellService.detectLongMethods(methods));
-        codeSmells.addAll(codeSmellService.detectLargeClasses(classMetrics));
-        codeSmells.addAll(codeSmellService.detectDeepNesting(methods));
+        codeSmells.addAll(codeSmellService.detectLongMethods(
+                methods,
+                effectiveThresholds.longMethodThreshold()));
+        codeSmells.addAll(codeSmellService.detectLargeClasses(
+                classMetrics,
+                effectiveThresholds.largeClassThreshold()));
+        codeSmells.addAll(codeSmellService.detectDeepNesting(
+                methods,
+                effectiveThresholds.deepNestingThreshold()));
         codeSmells.addAll(
-                codeSmellService.detectTooManyParameters(methods)
+                codeSmellService.detectTooManyParameters(
+                        methods,
+                        effectiveThresholds.tooManyParametersThreshold())
         );
         codeSmells.addAll(
                 codeSmellService.detectEmptyCatchBlocks(compilationUnit)

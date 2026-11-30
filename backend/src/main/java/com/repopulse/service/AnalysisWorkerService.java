@@ -11,6 +11,7 @@ import org.eclipse.jgit.api.errors.InvalidRemoteException;
 import org.eclipse.jgit.api.errors.NoHeadException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -35,18 +36,37 @@ public class AnalysisWorkerService {
     private final GitService gitService;
     private final JavaRepositoryAnalysisService javaRepositoryAnalysisService;
     private final Path workspaceBaseDir;
+    private final String fallbackToken;
 
     public AnalysisWorkerService(
             AnalysisPersistenceService analysisPersistenceService,
             GitService gitService,
             JavaRepositoryAnalysisService javaRepositoryAnalysisService,
-            @Value("${repopulse.worker.workspace-dir:${java.io.tmpdir}/repopulse-workspaces}")
             String workspaceDir) {
+        this(
+                analysisPersistenceService,
+                gitService,
+                javaRepositoryAnalysisService,
+                workspaceDir,
+                ""
+        );
+    }
+
+    @Autowired
+    public AnalysisWorkerService(
+            AnalysisPersistenceService analysisPersistenceService,
+            GitService gitService,
+            JavaRepositoryAnalysisService javaRepositoryAnalysisService,
+            @Value("${repopulse.worker.workspace-dir:${java.io.tmpdir}/repopulse-workspaces}")
+            String workspaceDir,
+            @Value("${github.webhook.token:}")
+            String fallbackToken) {
 
         this.analysisPersistenceService = analysisPersistenceService;
         this.gitService = gitService;
         this.javaRepositoryAnalysisService = javaRepositoryAnalysisService;
         this.workspaceBaseDir = Path.of(workspaceDir);
+        this.fallbackToken = fallbackToken;
     }
 
     public void process(AnalysisJob job) {
@@ -89,9 +109,11 @@ public class AnalysisWorkerService {
                     "analysis-" + claimed.analysisId() + "-"
             );
 
+            String accessToken = resolveAccessToken(claimed.githubAccessToken());
             String clonedPath = gitService.cloneRepository(
                     claimed.cloneUrl(),
-                    workspaceDir.toString()
+                    workspaceDir.toString(),
+                    accessToken
             );
 
             JavaRepositoryAnalysis result = javaRepositoryAnalysisService.analyzeRepository(
@@ -169,6 +191,13 @@ public class AnalysisWorkerService {
             return throwable.getClass().getSimpleName();
         }
         return throwable.getClass().getSimpleName() + ": " + message;
+    }
+
+    private String resolveAccessToken(String userToken) {
+        if (userToken != null && !userToken.isBlank()) {
+            return userToken;
+        }
+        return (fallbackToken != null && !fallbackToken.isBlank()) ? fallbackToken : null;
     }
 
     private void cleanupWorkspace(Path workspaceDir, Long analysisId) {

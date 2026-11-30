@@ -7,5 +7,14 @@ public record ClaimedAnalysis(
         Long analysisId,
         Long repositoryId,
         String repositoryFullName,
-        String cloneUrl
-) {}
+        String cloneUrl,
+        String githubAccessToken
+) {
+    public ClaimedAnalysis(
+            Long analysisId,
+            Long repositoryId,
+            String repositoryFullName,
+            String cloneUrl) {
+        this(analysisId, repositoryId, repositoryFullName, cloneUrl, null);
+    }
+}
