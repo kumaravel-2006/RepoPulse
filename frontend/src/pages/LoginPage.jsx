@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { useTheme } from '../hooks/useTheme'
 import { getGitHubLoginUrl, getHealth } from '../services/api'
+import { BrandIcon, GitHubIcon, MoonIcon, SunIcon } from '../components/Icons'
 
 export default function LoginPage() {
   const { user, refreshUser, loading } = useAuth()
+  const { theme, setTheme } = useTheme()
   const navigate = useNavigate()
-  const [backendStatus, setBackendStatus] = useState('Checking...')
+  const [backendStatus, setBackendStatus] = useState('Checking')
   const [checkingExisting, setCheckingExisting] = useState(false)
 
   useEffect(() => {
@@ -32,62 +35,138 @@ export default function LoginPage() {
 
   return (
     <div className="auth-page">
-      <div className="auth-card">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
-          <div className="brand">
-            <span className="brand-mark">RP</span>
-            <span style={{ fontSize: '1.25rem' }}>RepoPulse</span>
-          </div>
-          <span className={`badge ${backendStatus === 'UP' ? 'badge-low' : 'badge-high'}`}>
-            API: {backendStatus}
+      <header className="auth-topbar">
+        <div className="brand">
+          <span className="brand-mark">
+            <BrandIcon size={15} />
           </span>
+          <span>RepoPulse</span>
         </div>
 
-        <h1 style={{ margin: '0 0 0.5rem', fontSize: '1.6rem' }}>
-          Sign in or register with GitHub
-        </h1>
-        <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.94rem' }}>
-          Connect your GitHub account to import your Java repositories, run asynchronous code &amp;
-          architecture intelligence, and automate Pull Request risk reviews.
-        </p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <span className={`badge ${backendStatus === 'UP' ? 'badge-low' : backendStatus === 'Offline' ? 'badge-high' : 'badge-neutral'}`}>
+            <span className="status-dot" />
+            {backendStatus === 'UP' ? 'Protection & API active' : `API: ${backendStatus}`}
+          </span>
 
-        <ul className="feature-list">
-          <li>
-            <span style={{ color: 'var(--accent-primary)' }}>●</span>
-            <span>Static AST analysis: cyclomatic complexity, coupling, cohesion &amp; 6 code smell detectors</span>
-          </li>
-          <li>
-            <span style={{ color: 'var(--accent-primary)' }}>●</span>
-            <span>Architecture insights: circular dependency cycles &amp; layered package violations</span>
-          </li>
-          <li>
-            <span style={{ color: 'var(--accent-primary)' }}>●</span>
-            <span>Git history intelligence: commits, file churn, hotspots, contributors &amp; code ownership</span>
-          </li>
-          <li>
-            <span style={{ color: 'var(--accent-primary)' }}>●</span>
-            <span>Kafka-backed async workers &amp; automated GitHub PR + push webhook tracking</span>
-          </li>
-        </ul>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          <a href={getGitHubLoginUrl()} className="btn btn-github">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12Z" />
-            </svg>
-            Continue with GitHub
-          </a>
-
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={handleCheckConnected}
-            disabled={checkingExisting}
-          >
-            {checkingExisting ? 'Checking existing session...' : 'Use Existing Connected GitHub Session'}
-          </button>
+          <div className="theme-toggle" role="group" aria-label="Color theme">
+            <button
+              type="button"
+              className={`theme-toggle-btn ${theme === 'light' ? 'active' : ''}`}
+              onClick={() => setTheme('light')}
+            >
+              <SunIcon size={13} />
+              <span>Light</span>
+            </button>
+            <button
+              type="button"
+              className={`theme-toggle-btn ${theme === 'dark' ? 'active' : ''}`}
+              onClick={() => setTheme('dark')}
+            >
+              <MoonIcon size={13} />
+              <span>Dark</span>
+            </button>
+          </div>
         </div>
-      </div>
+      </header>
+
+      <main className="auth-body">
+        <div className="auth-grid">
+          <section className="auth-card">
+            <div>
+              <div style={{ fontSize: '0.78rem', fontWeight: 500, color: 'var(--accent-text)', marginBottom: '0.45rem' }}>
+                Repository Health &amp; Risk Workspace
+              </div>
+              <h1 style={{ margin: '0 0 0.5rem', fontSize: '1.6rem', fontWeight: 500, letterSpacing: '-0.025em' }}>
+                Sign in to RepoPulse
+              </h1>
+              <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.88rem', lineHeight: 1.55 }}>
+                Connect your GitHub account to synchronize Java repositories, run asynchronous AST and architecture analysis, and inspect automated PR risk scores.
+              </p>
+            </div>
+
+            <div className="inspector-list">
+              <div className="inspector-row">
+                <span className="inspector-label">Authentication</span>
+                <span className="inspector-value">GitHub OAuth 2.0</span>
+              </div>
+              <div className="inspector-row">
+                <span className="inspector-label">Code Analysis</span>
+                <span className="inspector-value">AST Complexity, Coupling &amp; 6 Smells</span>
+              </div>
+              <div className="inspector-row">
+                <span className="inspector-label">Architecture</span>
+                <span className="inspector-value">Cycle Detection &amp; Layer Rules</span>
+              </div>
+              <div className="inspector-row">
+                <span className="inspector-label">Automation</span>
+                <span className="inspector-value">Kafka Workers &amp; PR Webhooks</span>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+              <a href={getGitHubLoginUrl()} className="btn btn-github">
+                <GitHubIcon size={17} />
+                Continue with GitHub
+              </a>
+
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={handleCheckConnected}
+                disabled={checkingExisting}
+              >
+                {checkingExisting ? 'Checking existing session...' : 'Use Existing Connected Session'}
+              </button>
+            </div>
+          </section>
+
+          <aside className="auth-preview-card" aria-label="Workspace Preview">
+            <div>
+              <div style={{ fontSize: '0.75rem', fontWeight: 500, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.6rem' }}>
+                Live Posture Overview
+              </div>
+              <div className="health-headline" style={{ fontSize: '1.22rem' }}>
+                <span>Your repository health grade is</span>
+                <span className="grade-pill">A</span>
+              </div>
+              <p className="section-subtitle" style={{ fontSize: '0.82rem' }}>
+                Continuous risk scoring across complexity, cohesion, hotspots, and pull requests.
+              </p>
+            </div>
+
+            <div className="grid-2" style={{ gap: '0.75rem' }}>
+              <div className="card-elevated" style={{ padding: '0.85rem 1rem' }}>
+                <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>Code Quality</div>
+                <div className="tabular" style={{ fontSize: '1.45rem', fontWeight: 500, marginTop: '0.15rem' }}>94</div>
+              </div>
+              <div className="card-elevated" style={{ padding: '0.85rem 1rem' }}>
+                <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>Architecture</div>
+                <div className="tabular" style={{ fontSize: '1.45rem', fontWeight: 500, marginTop: '0.15rem' }}>88</div>
+              </div>
+              <div className="card-elevated" style={{ padding: '0.85rem 1rem' }}>
+                <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>Churn Health</div>
+                <div className="tabular" style={{ fontSize: '1.45rem', fontWeight: 500, marginTop: '0.15rem' }}>91</div>
+              </div>
+              <div className="card-elevated" style={{ padding: '0.85rem 1rem' }}>
+                <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>PR Reviews</div>
+                <div className="tabular" style={{ fontSize: '1.45rem', fontWeight: 500, marginTop: '0.15rem' }}>Active</div>
+              </div>
+            </div>
+
+            <div className="inspector-list" style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '0.85rem' }}>
+              <div className="inspector-row">
+                <span className="inspector-label">Execution Queue</span>
+                <span className="badge badge-low">Ready</span>
+              </div>
+              <div className="inspector-row">
+                <span className="inspector-label">Webhook Listener</span>
+                <span className="mono" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>/api/webhooks/github</span>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </main>
     </div>
   )
 }

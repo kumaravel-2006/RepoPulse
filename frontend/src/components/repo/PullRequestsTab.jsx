@@ -50,7 +50,7 @@ export default function PullRequestsTab({ pullRequests, loading, onRefresh }) {
                         </div>
                       )}
                       {pr.errorMessage && (
-                        <div style={{ fontSize: '0.78rem', color: '#fda4af', marginTop: '0.25rem' }}>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--risk-high)', marginTop: '0.25rem' }}>
                           {pr.errorMessage}
                         </div>
                       )}

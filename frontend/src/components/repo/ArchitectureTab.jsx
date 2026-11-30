@@ -70,13 +70,13 @@ function DependencyGraphViewer({ nodes, adjacencyMap, cycleNodes, violationEdges
       >
         <defs>
           <marker id="dep-arrow" markerWidth="8" markerHeight="8" refX="16" refY="3" orient="auto">
-            <path d="M0,0 L0,6 L7,3 z" fill="rgba(148, 163, 184, 0.7)" />
+            <path d="M0,0 L0,6 L7,3 z" fill="var(--text-muted)" />
           </marker>
           <marker id="dep-arrow-violation" markerWidth="8" markerHeight="8" refX="16" refY="3" orient="auto">
-            <path d="M0,0 L0,6 L7,3 z" fill="#f59e0b" />
+            <path d="M0,0 L0,6 L7,3 z" fill="var(--risk-medium)" />
           </marker>
           <marker id="dep-arrow-active" markerWidth="8" markerHeight="8" refX="16" refY="3" orient="auto">
-            <path d="M0,0 L0,6 L7,3 z" fill="#38bdf8" />
+            <path d="M0,0 L0,6 L7,3 z" fill="var(--accent-primary)" />
           </marker>
         </defs>
 
@@ -96,14 +96,14 @@ function DependencyGraphViewer({ nodes, adjacencyMap, cycleNodes, violationEdges
               y2={p2.y}
               stroke={
                 isViolation
-                  ? '#f59e0b'
+                  ? 'var(--risk-medium)'
                   : isConnected
-                    ? '#38bdf8'
-                    : 'rgba(148, 163, 184, 0.32)'
+                    ? 'var(--accent-primary)'
+                    : 'var(--border-strong)'
               }
               strokeWidth={isConnected || isViolation ? 2 : 1.1}
               strokeDasharray={isViolation ? '4 3' : undefined}
-              opacity={dimmed ? 0.14 : 1}
+              opacity={dimmed ? 0.16 : isConnected || isViolation ? 1 : 0.65}
               markerEnd={
                 isViolation
                   ? 'url(#dep-arrow-violation)'
@@ -132,8 +132,8 @@ function DependencyGraphViewer({ nodes, adjacencyMap, cycleNodes, violationEdges
                 cx={p.x}
                 cy={p.y}
                 r={isSelected ? 11 : 8}
-                fill={inCycle ? '#f43f5e' : isSelected ? '#38bdf8' : '#1e293b'}
-                stroke={isSelected ? '#ffffff' : inCycle ? '#fda4af' : '#38bdf8'}
+                fill={inCycle ? 'var(--risk-high)' : isSelected ? 'var(--accent-primary)' : 'var(--bg-surface)'}
+                stroke={isSelected ? 'var(--text-primary)' : inCycle ? 'var(--risk-high)' : 'var(--accent-primary)'}
                 strokeWidth="2"
               >
                 <title>{node}</title>
@@ -144,7 +144,7 @@ function DependencyGraphViewer({ nodes, adjacencyMap, cycleNodes, violationEdges
                 textAnchor="middle"
                 fill="var(--text-primary)"
                 fontSize="9.5"
-                fontWeight="600"
+                fontWeight="500"
               >
                 {shortLabel(node)}
               </text>
@@ -155,9 +155,9 @@ function DependencyGraphViewer({ nodes, adjacencyMap, cycleNodes, violationEdges
 
       <div style={{ display: 'grid', gap: '0.85rem' }}>
         <div className="card-elevated" style={{ fontSize: '0.82rem', display: 'flex', gap: '0.85rem', flexWrap: 'wrap' }}>
-          <span><strong style={{ color: '#38bdf8' }}>●</strong> Standard node</span>
-          <span><strong style={{ color: '#f43f5e' }}>●</strong> Circular dependency</span>
-          <span><strong style={{ color: '#f59e0b' }}>---&gt;</strong> Layer violation</span>
+          <span><strong style={{ color: 'var(--accent-primary)' }}>●</strong> Standard node</span>
+          <span><strong style={{ color: 'var(--risk-high)' }}>●</strong> Circular dependency</span>
+          <span><strong style={{ color: 'var(--risk-medium)' }}>---&gt;</strong> Layer violation</span>
           {nodes.length > 28 && (
             <span style={{ color: 'var(--text-muted)' }}>Showing top 28 of {nodes.length} nodes</span>
           )}
@@ -315,7 +315,7 @@ export default function ArchitectureTab({ analysis, details }) {
         ) : (
           <div style={{ display: 'grid', gap: '0.6rem' }}>
             {cycles.map((item, idx) => (
-              <div key={idx} className="card-elevated mono" style={{ fontSize: '0.86rem', color: '#fda4af' }}>
+              <div key={idx} className="card-elevated mono" style={{ fontSize: '0.84rem', color: 'var(--risk-high)' }}>
                 {(item.cycle || []).join(' → ')}
               </div>
             ))}

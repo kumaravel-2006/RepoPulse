@@ -3,9 +3,9 @@ spring:
     name: repopulse
 
   datasource:
-    url: jdbc:postgresql://127.0.0.1:5432/repopulse
-    username: repopulse
-    password: repopulse_dev
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:5432/repopulse}
+    username: ${SPRING_DATASOURCE_USERNAME:repopulse}
+    password: ${SPRING_DATASOURCE_PASSWORD:repopulse_dev}
 
   jpa:
     hibernate:
@@ -17,7 +17,7 @@ spring:
           time_zone: Asia/Kolkata
 
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
 
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
@@ -67,7 +67,8 @@ repopulse:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
 
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: native
 
 logging:
   level:
@@ -79,7 +80,7 @@ github:
   oauth:
     client-id: ${GITHUB_CLIENT_ID}
     client-secret: ${GITHUB_CLIENT_SECRET}
-    redirect-uri: http://localhost:8080/api/auth/github/callback
+    redirect-uri: ${GITHUB_REDIRECT_URI:http://localhost:8080/api/auth/github/callback}
   webhook:
     secret: ${GITHUB_WEBHOOK_SECRET:}
     token: ${GITHUB_TOKEN:}

@@ -90,7 +90,7 @@ export default function ActivityHistoryTab({
                       <td>
                         <AnalysisStatusBadge status={run.status} />
                         {run.errorMessage && (
-                          <div style={{ fontSize: '0.78rem', color: '#fda4af', marginTop: '0.25rem', maxWidth: '280px' }}>
+                          <div style={{ fontSize: '0.78rem', color: 'var(--risk-high)', marginTop: '0.25rem', maxWidth: '280px' }}>
                             {run.errorMessage}
                           </div>
                         )}

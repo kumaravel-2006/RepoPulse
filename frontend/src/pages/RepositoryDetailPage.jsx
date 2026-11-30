@@ -20,16 +20,16 @@ import {
   getRepositoryPushes,
   triggerAnalysis,
 } from '../services/api'
-import { extractApiError, formatDateTime } from '../utils/formatters'
+import { computeHealthGrade, extractApiError, formatDateTime } from '../utils/formatters'
 
 const TABS = [
-  { id: 'overview', label: 'Overview & Risk' },
-  { id: 'smells', label: 'Code Smells' },
-  { id: 'architecture', label: 'Architecture & Cycles' },
-  { id: 'git-insights', label: 'Hotspots, Churn & Ownership' },
-  { id: 'commits', label: 'Commits & Diff' },
-  { id: 'pull-requests', label: 'Pull Requests (Webhooks)' },
-  { id: 'history', label: 'Pushes & Analysis History' },
+  { id: 'overview', label: 'Overview & Risk', shortLabel: 'Overview' },
+  { id: 'smells', label: 'Code Smells', shortLabel: 'Code Smells' },
+  { id: 'architecture', label: 'Architecture & Cycles', shortLabel: 'Architecture' },
+  { id: 'git-insights', label: 'Hotspots, Churn & Ownership', shortLabel: 'Hotspots & Churn' },
+  { id: 'commits', label: 'Commits & Diff', shortLabel: 'Commits & Diff' },
+  { id: 'pull-requests', label: 'Pull Requests', shortLabel: 'Pull Requests' },
+  { id: 'history', label: 'Pushes & History', shortLabel: 'History' },
 ]
 
 export default function RepositoryDetailPage() {
@@ -154,7 +154,6 @@ export default function RepositoryDetailPage() {
     }
   }, [authLoading, user, repositoryId, navigate])
 
-  // Poll active Kafka analysis job status every 2 seconds until COMPLETED or FAILED
   useEffect(() => {
     if (!activeJobId) return undefined
 
@@ -204,15 +203,58 @@ export default function RepositoryDetailPage() {
   }, [analyses, selectedAnalysisId])
 
   const latestStatusAnalysis = analyses[0] || null
+  const healthGrade = computeHealthGrade(activeAnalysis?.riskScore)
+
+  const tabCounts = useMemo(
+    () => ({
+      smells: activeAnalysis?.details?.codeSmells?.length,
+      'pull-requests': pullRequests.length,
+      commits: commits.length,
+      history: pushes.length + analyses.length,
+    }),
+    [activeAnalysis, pullRequests.length, commits.length, pushes.length, analyses.length]
+  )
+
+  const repoContext = useMemo(
+    () => ({
+      fullName: repository?.fullName || `Repository #${repositoryId}`,
+      tabs: TABS,
+      activeTab,
+      onSelectTab: setActiveTab,
+      counts: tabCounts,
+    }),
+    [repository?.fullName, repositoryId, activeTab, tabCounts]
+  )
+
+  const headerActions = repository ? (
+    <>
+      <button
+        type="button"
+        className="btn btn-secondary btn-sm"
+        onClick={() => {
+          loadAll()
+          loadGitData()
+        }}
+      >
+        Refresh
+      </button>
+      <button
+        type="button"
+        className="btn btn-primary btn-sm"
+        onClick={handleTriggerAnalysis}
+        disabled={triggering || Boolean(activeJobId)}
+      >
+        {activeJobId
+          ? `Analyzing (${activeJobStatus || 'PENDING'})...`
+          : triggering
+            ? 'Queuing...'
+            : 'Analyse Repository'}
+      </button>
+    </>
+  ) : null
 
   return (
-    <AppLayout>
-      <div style={{ marginBottom: '1rem' }}>
-        <Link to="/" style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
-          &larr; Back to Repositories
-        </Link>
-      </div>
-
+    <AppLayout repoContext={repoContext} topActions={headerActions}>
       {error && (
         <div className="alert alert-error" style={{ marginBottom: '1rem' }}>
           {error}
@@ -223,69 +265,42 @@ export default function RepositoryDetailPage() {
         <div className="card empty-state">Loading repository workspace...</div>
       ) : repository ? (
         <>
-          <div className="card" style={{ marginBottom: '1.25rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-                  <h1 style={{ margin: 0, fontSize: '1.55rem' }}>{repository.fullName}</h1>
-                  <span className="badge badge-neutral mono">{repository.defaultBranch}</span>
-                  {latestStatusAnalysis && <AnalysisStatusBadge status={latestStatusAnalysis.status} />}
-                  {activeAnalysis && <RiskBadge level={activeAnalysis.riskLevel} score={activeAnalysis.riskScore} />}
-                </div>
-                <div className="mono" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.35rem' }}>
-                  Clone URL: {repository.cloneUrl} • Owner: @{repository.ownerUsername || user?.username} • Updated {formatDateTime(repository.updatedAt)}
-                </div>
+          <div className="page-header" style={{ marginBottom: '1.25rem' }}>
+            <div>
+              <div style={{ marginBottom: '0.45rem' }}>
+                <Link to="/" style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  &larr; All Repositories
+                </Link>
               </div>
-
-              <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => {
-                    loadAll()
-                    loadGitData()
-                  }}
-                >
-                  Refresh
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={handleTriggerAnalysis}
-                  disabled={triggering || Boolean(activeJobId)}
-                >
-                  {activeJobId
-                    ? `Analyzing (${activeJobStatus || 'PENDING'})...`
-                    : triggering
-                      ? 'Queuing Job...'
-                      : 'Analyse Repository'}
-                </button>
-              </div>
-            </div>
-
-            {activeJobId && (
-              <div className="alert alert-info" style={{ marginTop: '1rem', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                <AnalysisStatusBadge status={activeJobStatus || 'PENDING'} />
-                <span>
-                  Background Kafka analysis job <strong>#{activeJobId}</strong> is running. Results will update automatically when completed.
+              <h1 className="health-headline">
+                <span>{repository.fullName}</span>
+                <span className="grade-pill" title="Repository health grade">
+                  {healthGrade}
+                </span>
+              </h1>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
+                <span className="badge badge-neutral mono">{repository.defaultBranch}</span>
+                {latestStatusAnalysis && <AnalysisStatusBadge status={latestStatusAnalysis.status} />}
+                {activeAnalysis && <RiskBadge level={activeAnalysis.riskLevel} score={activeAnalysis.riskScore} />}
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                  Owner: @{repository.ownerUsername || user?.username} &middot; Updated {formatDateTime(repository.updatedAt)}
                 </span>
               </div>
-            )}
+            </div>
           </div>
+
+          {activeJobId && (
+            <div className="alert alert-info" style={{ marginBottom: '1.15rem', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <AnalysisStatusBadge status={activeJobStatus || 'PENDING'} />
+              <span>
+                Background analysis job <strong>#{activeJobId}</strong> is running. Results will update automatically when completed.
+              </span>
+            </div>
+          )}
 
           <div className="tabs-bar" role="tablist">
             {TABS.map((tab) => {
-              let countLabel = ''
-              if (tab.id === 'smells' && activeAnalysis?.details?.codeSmells) {
-                countLabel = ` (${activeAnalysis.details.codeSmells.length})`
-              } else if (tab.id === 'pull-requests') {
-                countLabel = ` (${pullRequests.length})`
-              } else if (tab.id === 'commits') {
-                countLabel = ` (${commits.length})`
-              } else if (tab.id === 'history') {
-                countLabel = ` (${pushes.length + analyses.length})`
-              }
-
+              const count = tabCounts[tab.id]
               return (
                 <button
                   key={tab.id}
@@ -295,8 +310,8 @@ export default function RepositoryDetailPage() {
                   className={`tab-btn ${activeTab === tab.id ? 'active' : ''}`}
                   onClick={() => setActiveTab(tab.id)}
                 >
-                  {tab.label}
-                  {countLabel}
+                  <span>{tab.label}</span>
+                  {typeof count === 'number' && <span className="count-pill">{count}</span>}
                 </button>
               )
             })}

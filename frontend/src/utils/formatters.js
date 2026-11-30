@@ -32,6 +32,18 @@ export function getRiskColor(levelOrScore) {
   return 'var(--risk-low)'
 }
 
+export function computeHealthGrade(riskScore) {
+  if (riskScore === null || riskScore === undefined || Number.isNaN(Number(riskScore))) {
+    return '—'
+  }
+  const score = Number(riskScore)
+  if (score <= 25) return 'A'
+  if (score <= 45) return 'B'
+  if (score <= 65) return 'C'
+  if (score <= 80) return 'D'
+  return 'F'
+}
+
 export function extractApiError(error, fallback = 'An unexpected error occurred') {
   return (
     error?.response?.data?.message ||

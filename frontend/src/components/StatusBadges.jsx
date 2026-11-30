@@ -39,52 +39,53 @@ export function RiskBadge({ level, score }) {
 
 export function RiskGauge({ score = 0, level = 'LOW' }) {
   const numeric = Math.max(0, Math.min(100, Number(score) || 0))
-  const radius = 52
+  const radius = 50
   const circumference = 2 * Math.PI * radius
   const dashOffset = circumference - (numeric / 100) * circumference
   const color = getRiskColor(level || numeric)
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
-      <svg width="136" height="136" viewBox="0 0 136 136" aria-label={`Risk score ${numeric}`}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.55rem' }}>
+      <svg width="132" height="132" viewBox="0 0 132 132" aria-label={`Risk score ${numeric}`}>
         <circle
-          cx="68"
-          cy="68"
+          cx="66"
+          cy="66"
           r={radius}
           fill="none"
           stroke="var(--border-subtle)"
-          strokeWidth="12"
+          strokeWidth="10"
         />
         <circle
-          cx="68"
-          cy="68"
+          cx="66"
+          cy="66"
           r={radius}
           fill="none"
           stroke={color}
-          strokeWidth="12"
+          strokeWidth="10"
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={dashOffset}
-          transform="rotate(-90 68 68)"
+          transform="rotate(-90 66 66)"
           style={{ transition: 'stroke-dashoffset 0.4s ease' }}
         />
         <text
-          x="68"
-          y="64"
+          x="66"
+          y="63"
           textAnchor="middle"
           fill="var(--text-primary)"
           fontSize="24"
-          fontWeight="700"
+          fontWeight="500"
+          style={{ fontVariantNumeric: 'tabular-nums' }}
         >
           {formatNumber(numeric, 1)}
         </text>
         <text
-          x="68"
-          y="84"
+          x="66"
+          y="82"
           textAnchor="middle"
-          fill="var(--text-secondary)"
+          fill="var(--text-muted)"
           fontSize="11"
-          fontWeight="600"
+          fontWeight="500"
         >
           / 100
         </text>

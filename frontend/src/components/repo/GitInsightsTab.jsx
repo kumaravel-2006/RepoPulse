@@ -54,7 +54,7 @@ function HotspotBubbleChart({ hotspots }) {
           const r = Math.min(20, Math.max(6, 6 + weight * 1.4))
           const isSelected = selected?.file === h.file
           const highRiskZone = h.changeCount >= maxChange * 0.5 && h.complexity >= maxComplexity * 0.5
-          const fill = highRiskZone ? 'rgba(244, 63, 94, 0.72)' : 'rgba(56, 189, 248, 0.68)'
+          const fill = highRiskZone ? 'var(--risk-high)' : 'var(--accent-primary)'
 
           return (
             <circle
@@ -63,7 +63,8 @@ function HotspotBubbleChart({ hotspots }) {
               cy={cy}
               r={r}
               fill={fill}
-              stroke={isSelected ? '#ffffff' : 'rgba(255,255,255,0.28)'}
+              fillOpacity={0.72}
+              stroke={isSelected ? 'var(--text-primary)' : 'var(--border-strong)'}
               strokeWidth={isSelected ? 2.5 : 1}
               style={{ cursor: 'pointer' }}
               onMouseEnter={() => setSelected(h)}

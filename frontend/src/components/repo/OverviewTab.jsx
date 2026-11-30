@@ -74,7 +74,7 @@ function RiskRadarChart({ dimensions }) {
 
       <polygon
         points={polygonPoints}
-        fill="rgba(56, 189, 248, 0.22)"
+        fill="var(--accent-soft)"
         stroke="var(--accent-primary)"
         strokeWidth="2"
       />
@@ -185,39 +185,39 @@ export default function OverviewTab({ analysis }) {
 
       <div className="grid-3">
         <div className="card">
-          <h3 className="card-title" style={{ marginBottom: '0.75rem' }}>Structure &amp; Size</h3>
-          <div style={{ display: 'grid', gap: '0.5rem', fontSize: '0.88rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Total Class Methods</span>
-              <span className="mono">{analysis.totalClassMethods}</span>
+          <h3 className="card-title" style={{ marginBottom: '0.85rem' }}>Structure &amp; Size</h3>
+          <div className="inspector-list">
+            <div className="inspector-row">
+              <span className="inspector-label">Total Class Methods</span>
+              <span className="inspector-value mono">{analysis.totalClassMethods}</span>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Total Class Fields</span>
-              <span className="mono">{analysis.totalClassFields}</span>
+            <div className="inspector-row">
+              <span className="inspector-label">Total Class Fields</span>
+              <span className="inspector-value mono">{analysis.totalClassFields}</span>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Avg Method LOC</span>
-              <span className="mono">{formatNumber(analysis.averageMethodLoc)}</span>
+            <div className="inspector-row">
+              <span className="inspector-label">Avg Method LOC</span>
+              <span className="inspector-value mono">{formatNumber(analysis.averageMethodLoc)}</span>
             </div>
           </div>
         </div>
 
         <div className="card">
-          <h3 className="card-title" style={{ marginBottom: '0.75rem' }}>Class Coupling</h3>
-          <div style={{ display: 'grid', gap: '0.5rem', fontSize: '0.88rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Total Dependencies</span>
-              <span className="mono">{analysis.totalDependencies}</span>
+          <h3 className="card-title" style={{ marginBottom: '0.85rem' }}>Class Coupling</h3>
+          <div className="inspector-list">
+            <div className="inspector-row">
+              <span className="inspector-label">Total Dependencies</span>
+              <span className="inspector-value mono">{analysis.totalDependencies}</span>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Avg / Max per Class</span>
-              <span className="mono">
+            <div className="inspector-row">
+              <span className="inspector-label">Avg / Max per Class</span>
+              <span className="inspector-value mono">
                 {formatNumber(analysis.averageClassDependencies)} / {analysis.maxClassDependencies}
               </span>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Highly Coupled (&ge; 5)</span>
-              <span className="mono">
+            <div className="inspector-row">
+              <span className="inspector-label">Highly Coupled (&ge; 5)</span>
+              <span className="inspector-value mono">
                 {analysis.highlyCoupledClasses} ({formatNumber(analysis.highlyCoupledClassPercentage)}%)
               </span>
             </div>
@@ -225,19 +225,19 @@ export default function OverviewTab({ analysis }) {
         </div>
 
         <div className="card">
-          <h3 className="card-title" style={{ marginBottom: '0.75rem' }}>Class Cohesion</h3>
-          <div style={{ display: 'grid', gap: '0.5rem', fontSize: '0.88rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Avg Class Cohesion</span>
-              <span className="mono">{formatNumber(analysis.averageClassCohesion)}</span>
+          <h3 className="card-title" style={{ marginBottom: '0.85rem' }}>Class Cohesion</h3>
+          <div className="inspector-list">
+            <div className="inspector-row">
+              <span className="inspector-label">Avg Class Cohesion</span>
+              <span className="inspector-value mono">{formatNumber(analysis.averageClassCohesion)}</span>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Total Shared Field Pairs</span>
-              <span className="mono">{analysis.totalSharedFieldPairs}</span>
+            <div className="inspector-row">
+              <span className="inspector-label">Total Shared Field Pairs</span>
+              <span className="inspector-value mono">{analysis.totalSharedFieldPairs}</span>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Low Cohesion (&lt; 0.5)</span>
-              <span className="mono">
+            <div className="inspector-row">
+              <span className="inspector-label">Low Cohesion (&lt; 0.5)</span>
+              <span className="inspector-value mono">
                 {analysis.lowCohesionClasses} ({formatNumber(analysis.lowCohesionClassPercentage)}%)
               </span>
             </div>
