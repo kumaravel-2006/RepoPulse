@@ -43,8 +43,13 @@ export default function HomePage() {
         getRepositories(userId),
         getAllAnalyses().catch(() => []),
       ])
-      setRepositories(Array.isArray(reposData) ? reposData : [])
-      setAnalyses(Array.isArray(analysesData) ? analysesData : [])
+      const safeRepos = Array.isArray(reposData) ? reposData : []
+      const repoIds = new Set(safeRepos.map((r) => r.id))
+      const safeAnalyses = (Array.isArray(analysesData) ? analysesData : []).filter((a) =>
+        repoIds.has(a.repositoryId)
+      )
+      setRepositories(safeRepos)
+      setAnalyses(safeAnalyses)
     } catch (err) {
       setError(extractApiError(err, 'Failed to load repositories'))
     } finally {
@@ -65,8 +70,13 @@ export default function HomePage() {
     Promise.all([getRepositories(userId), getAllAnalyses().catch(() => [])])
       .then(([reposData, analysesData]) => {
         if (!active) return
-        setRepositories(Array.isArray(reposData) ? reposData : [])
-        setAnalyses(Array.isArray(analysesData) ? analysesData : [])
+        const safeRepos = Array.isArray(reposData) ? reposData : []
+        const repoIds = new Set(safeRepos.map((r) => r.id))
+        const safeAnalyses = (Array.isArray(analysesData) ? analysesData : []).filter((a) =>
+          repoIds.has(a.repositoryId)
+        )
+        setRepositories(safeRepos)
+        setAnalyses(safeAnalyses)
         setError(null)
       })
       .catch((err) => {

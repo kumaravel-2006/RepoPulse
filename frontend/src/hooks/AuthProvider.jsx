@@ -1,22 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getCurrentUser } from '../services/api'
+import { getCurrentUser, logoutSession } from '../services/api'
 import { AuthContext } from './useAuth'
 
-const STORAGE_KEY = 'repopulse_user_id'
+const LEGACY_STORAGE_KEY = 'repopulse_user_id'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  const refreshUser = useCallback(async (explicitUserId) => {
+  const refreshUser = useCallback(async () => {
     setLoading(true)
     try {
-      const storedId = explicitUserId || localStorage.getItem(STORAGE_KEY)
-      const me = await getCurrentUser(storedId ? Number(storedId) : undefined)
+      const me = await getCurrentUser()
       setUser(me)
-      if (me?.id) {
-        localStorage.setItem(STORAGE_KEY, String(me.id))
-      }
       return me
     } catch {
       setUser(null)
@@ -28,12 +24,14 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let active = true
-    const params = new URLSearchParams(window.location.search)
-    const authParam = params.get('auth')
-    const userIdParam = params.get('userId')
+    try {
+      localStorage.removeItem(LEGACY_STORAGE_KEY)
+    } catch {
+      // ignore storage errors
+    }
 
-    if (authParam === 'success' && userIdParam) {
-      localStorage.setItem(STORAGE_KEY, userIdParam)
+    const params = new URLSearchParams(window.location.search)
+    if (params.has('auth') || params.has('userId') || params.has('username') || params.has('reposSaved')) {
       params.delete('auth')
       params.delete('userId')
       params.delete('username')
@@ -43,14 +41,10 @@ export function AuthProvider({ children }) {
       window.history.replaceState({}, '', cleanUrl)
     }
 
-    const targetId = userIdParam || localStorage.getItem(STORAGE_KEY)
-    getCurrentUser(targetId ? Number(targetId) : undefined)
+    getCurrentUser()
       .then((me) => {
         if (!active) return
         setUser(me)
-        if (me?.id) {
-          localStorage.setItem(STORAGE_KEY, String(me.id))
-        }
       })
       .catch(() => {
         if (active) setUser(null)
@@ -64,8 +58,12 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
-  const logout = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY)
+  const logout = useCallback(async () => {
+    try {
+      await logoutSession()
+    } catch {
+      // ignore logout network errors
+    }
     setUser(null)
   }, [])
 

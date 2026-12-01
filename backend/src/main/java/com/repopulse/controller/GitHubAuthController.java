@@ -9,10 +9,13 @@ import com.repopulse.repository.UserRepository;
 import com.repopulse.service.GitHubOAuthService;
 import com.repopulse.service.GitHubRepositoryService;
 import com.repopulse.service.UserService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -22,6 +25,8 @@ import java.util.Map;
 
 @RestController
 public class GitHubAuthController {
+
+    public static final String SESSION_USER_ID = "REPOPULSE_USER_ID";
 
     private final GitHubOAuthConfig githubOAuthConfig;
     private final GitHubOAuthService githubOAuthService;
@@ -66,7 +71,8 @@ public class GitHubAuthController {
 
     @GetMapping("/api/auth/github/callback")
     public ResponseEntity<Void> githubCallback(
-            @RequestParam("code") String code) {
+            @RequestParam("code") String code,
+            HttpServletRequest request) {
 
         String accessToken =
                 githubOAuthService.exchangeCodeForToken(code);
@@ -82,11 +88,11 @@ public class GitHubAuthController {
                         accessToken,
                         user);
 
+        HttpSession session = request.getSession(true);
+        session.setAttribute(SESSION_USER_ID, user.getId());
+
         URI redirectUri = UriComponentsBuilder.fromUriString(frontendUrl)
                 .queryParam("auth", "success")
-                .queryParam("userId", user.getId())
-                .queryParam("username", user.getUsername())
-                .queryParam("reposSaved", savedCount)
                 .build()
                 .encode()
                 .toUri();
@@ -98,15 +104,25 @@ public class GitHubAuthController {
     }
 
     @GetMapping("/api/auth/me")
-    public ResponseEntity<UserResponse> getCurrentUser(
-            @RequestParam(required = false) Long userId) {
+    public ResponseEntity<UserResponse> getCurrentUser(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        Object sessionUserId = session != null ? session.getAttribute(SESSION_USER_ID) : null;
+        if (!(sessionUserId instanceof Long userId)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
 
-        User user = (userId != null)
-                ? userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId))
-                : userRepository.findTopByOrderByIdDesc()
-                .orElseThrow(() -> new ResourceNotFoundException("No GitHub user connected yet"));
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId));
 
         return ResponseEntity.ok(UserResponse.from(user));
+    }
+
+    @PostMapping("/api/auth/logout")
+    public ResponseEntity<Void> logout(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
+        return ResponseEntity.noContent().build();
     }
 }

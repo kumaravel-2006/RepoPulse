@@ -6,11 +6,10 @@ import { getGitHubLoginUrl, getHealth } from '../services/api'
 import { BrandIcon, GitHubIcon, MoonIcon, SunIcon } from '../components/Icons'
 
 export default function LoginPage() {
-  const { user, refreshUser, loading } = useAuth()
+  const { user, loading } = useAuth()
   const { theme, setTheme } = useTheme()
   const navigate = useNavigate()
   const [backendStatus, setBackendStatus] = useState('Checking')
-  const [checkingExisting, setCheckingExisting] = useState(false)
 
   useEffect(() => {
     if (!loading && user) {
@@ -23,15 +22,6 @@ export default function LoginPage() {
       .then((res) => setBackendStatus(res?.status || 'UP'))
       .catch(() => setBackendStatus('Offline'))
   }, [])
-
-  const handleCheckConnected = async () => {
-    setCheckingExisting(true)
-    const found = await refreshUser()
-    setCheckingExisting(false)
-    if (found) {
-      navigate('/')
-    }
-  }
 
   return (
     <div className="auth-page">
@@ -109,15 +99,6 @@ export default function LoginPage() {
                 <GitHubIcon size={17} />
                 Continue with GitHub
               </a>
-
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={handleCheckConnected}
-                disabled={checkingExisting}
-              >
-                {checkingExisting ? 'Checking existing session...' : 'Use Existing Connected Session'}
-              </button>
             </div>
           </section>
 

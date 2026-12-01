@@ -7,6 +7,7 @@ const BACKEND_ORIGIN =
 const http = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '',
   timeout: 60000,
+  withCredentials: true,
 })
 
 export function getGitHubLoginUrl() {
@@ -18,10 +19,13 @@ export async function getHealth() {
   return data
 }
 
-export async function getCurrentUser(userId) {
-  const params = userId ? { userId } : undefined
-  const { data } = await http.get('/api/auth/me', { params })
+export async function getCurrentUser() {
+  const { data } = await http.get('/api/auth/me')
   return data
+}
+
+export async function logoutSession() {
+  await http.post('/api/auth/logout')
 }
 
 export async function getRepositories(userId) {
