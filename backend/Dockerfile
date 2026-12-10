@@ -1,11 +1,17 @@
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /app
 
+ARG MAVEN_CENTRAL_MIRROR=""
+RUN if [ -n "$MAVEN_CENTRAL_MIRROR" ]; then \
+      mkdir -p /root/.m2 && \
+      printf '<settings><mirrors><mirror><id>central-mirror</id><url>%s</url><mirrorOf>central</mirrorOf></mirror></mirrors></settings>\n' "$MAVEN_CENTRAL_MIRROR" > /root/.m2/settings.xml; \
+    fi
+
 COPY pom.xml .
-RUN mvn -B dependency:go-offline
+RUN mvn -B --no-transfer-progress dependency:go-offline
 
 COPY src ./src
-RUN mvn -B package -DskipTests
+RUN mvn -B --no-transfer-progress package -DskipTests
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
