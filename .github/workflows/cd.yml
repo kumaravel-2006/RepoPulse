@@ -20,10 +20,15 @@ jobs:
       github.event.workflow_run.conclusion == 'success'
 
     steps:
-      - name: Set up SSH key
-        uses: webfactory/ssh-agent@v0.9.0
-        with:
-          ssh-private-key: ${{ secrets.SERVER_SSH_KEY }}
+      - name: Configure SSH key
+        env:
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SERVER_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keygen -y -f ~/.ssh/deploy_key >/dev/null
 
       - name: Deploy over SSH
         env:
@@ -31,7 +36,7 @@ jobs:
           SERVER_USER: ${{ secrets.SERVER_USER }}
           SERVER_PORT: ${{ secrets.SERVER_PORT }}
         run: |
-          ssh -o StrictHostKeyChecking=accept-new -p "${SERVER_PORT:-22}" "$SERVER_USER@$SERVER_HOST" '
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -p "${SERVER_PORT:-22}" "$SERVER_USER@$SERVER_HOST" '
             set -e
             cd ~/repopulse
             git pull origin master
@@ -45,7 +50,7 @@ jobs:
           SERVER_USER: ${{ secrets.SERVER_USER }}
           SERVER_PORT: ${{ secrets.SERVER_PORT }}
         run: |
-          ssh -o StrictHostKeyChecking=accept-new -p "${SERVER_PORT:-22}" "$SERVER_USER@$SERVER_HOST" '
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -p "${SERVER_PORT:-22}" "$SERVER_USER@$SERVER_HOST" '
             cd ~/repopulse
             HTTP_PORT=$(grep -E "^HTTP_PORT=" .env 2>/dev/null | cut -d= -f2 || true)
             PORT="${HTTP_PORT:-80}"
