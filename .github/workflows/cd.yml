@@ -14,59 +14,33 @@ concurrency:
 jobs:
   deploy:
     name: Deploy to Production Server
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     if: >-
       github.event_name == 'workflow_dispatch' ||
       github.event.workflow_run.conclusion == 'success'
 
     steps:
-      - name: Configure SSH key
-        env:
-          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+      - name: Deploy latest master
         run: |
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-          if printf '%s' "$SERVER_SSH_KEY" | grep -q "BEGIN .* PRIVATE KEY"; then
-            printf '%s\n' "$SERVER_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
-          else
-            printf '%s' "$SERVER_SSH_KEY" | tr -d '[:space:]' | base64 -d > ~/.ssh/deploy_key
-          fi
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keygen -y -f ~/.ssh/deploy_key >/dev/null
-
-      - name: Deploy over SSH
-        env:
-          SERVER_HOST: ${{ secrets.SERVER_HOST }}
-          SERVER_USER: ${{ secrets.SERVER_USER }}
-          SERVER_PORT: ${{ secrets.SERVER_PORT }}
-        run: |
-          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -p "${SERVER_PORT:-22}" "$SERVER_USER@$SERVER_HOST" '
-            set -e
-            cd ~/repopulse
-            git pull origin master
-            docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
-            docker image prune -f
-          '
+          set -e
+          cd ~/repopulse
+          git pull origin master
+          docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
+          docker image prune -f
 
       - name: Verify deployment health
-        env:
-          SERVER_HOST: ${{ secrets.SERVER_HOST }}
-          SERVER_USER: ${{ secrets.SERVER_USER }}
-          SERVER_PORT: ${{ secrets.SERVER_PORT }}
         run: |
-          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -p "${SERVER_PORT:-22}" "$SERVER_USER@$SERVER_HOST" '
-            cd ~/repopulse
-            HTTP_PORT=$(grep -E "^HTTP_PORT=" .env 2>/dev/null | cut -d= -f2 || true)
-            PORT="${HTTP_PORT:-80}"
-            for i in $(seq 1 12); do
-              if curl -sf "http://localhost:${PORT}/api/health" >/dev/null; then
-                echo "Deployment healthy on port ${PORT}!"
-                exit 0
-              fi
-              echo "Waiting for healthcheck ($i/12)..."
-              sleep 5
-            done
-            echo "Healthcheck failed!"
-            docker compose -f docker-compose.prod.yml ps
-            exit 1
-          '
+          cd ~/repopulse
+          HTTP_PORT=$(grep -E "^HTTP_PORT=" .env 2>/dev/null | cut -d= -f2 || true)
+          PORT="${HTTP_PORT:-80}"
+          for i in $(seq 1 12); do
+            if curl -sf "http://localhost:${PORT}/api/health" >/dev/null; then
+              echo "Deployment healthy on port ${PORT}!"
+              exit 0
+            fi
+            echo "Waiting for healthcheck ($i/12)..."
+            sleep 5
+          done
+          echo "Healthcheck failed!"
+          docker compose -f docker-compose.prod.yml ps
+          exit 1
