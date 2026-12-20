@@ -336,21 +336,51 @@ export default function UnderstandTab({ analysis }) {
               <span>Dashed = Kafka event</span>
               <span>Thick = database</span>
             </div>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.82rem' }}>
-              <span>Zoom: {zoom}%</span>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.82rem' }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ padding: '0.15rem 0.45rem', fontSize: '0.8rem' }}
+                onClick={() => setZoom((z) => Math.max(50, z - 25))}
+                aria-label="Zoom out"
+              >
+                -
+              </button>
               <input
                 type="range"
                 min={50}
-                max={200}
+                max={250}
                 step={10}
                 value={zoom}
                 onChange={(e) => setZoom(Number(e.target.value))}
               />
-            </label>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ padding: '0.15rem 0.45rem', fontSize: '0.8rem' }}
+                onClick={() => setZoom((z) => Math.min(250, z + 25))}
+                aria-label="Zoom in"
+              >
+                +
+              </button>
+              <span style={{ minWidth: 42, textAlign: 'right' }}>{zoom}%</span>
+              {zoom !== 100 && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ padding: '0.15rem 0.45rem', fontSize: '0.78rem' }}
+                  onClick={() => setZoom(100)}
+                >
+                  Reset
+                </button>
+              )}
+            </div>
           </div>
 
           {archLoading ? (
-            <div className="empty-state">Rendering architecture diagram...</div>
+            <div className="empty-state" style={{ minHeight: '560px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              Rendering architecture diagram...
+            </div>
           ) : mermaidError ? (
             <div>
               <div className="alert alert-danger" style={{ marginBottom: '0.75rem' }}>
@@ -370,14 +400,37 @@ export default function UnderstandTab({ analysis }) {
               )}
             </div>
           ) : svgMarkup ? (
-            <div style={{ overflow: 'auto', maxHeight: '640px', border: '1px solid rgba(148, 163, 184, 0.2)', borderRadius: 8, padding: '0.75rem', background: '#ffffff' }}>
+            <div
+              style={{
+                display: 'flex',
+                overflow: 'auto',
+                minHeight: '560px',
+                height: '72vh',
+                maxHeight: '780px',
+                border: '1px solid rgba(148, 163, 184, 0.2)',
+                borderRadius: 8,
+                padding: '1rem',
+                background: '#ffffff',
+              }}
+            >
+              <style>{`
+                .mermaid-svg-stage svg {
+                  width: 100% !important;
+                  height: auto !important;
+                  max-width: none !important;
+                  display: block;
+                }
+              `}</style>
               <div
-                style={{ transform: `scale(${zoom / 100})`, transformOrigin: 'top left', display: 'inline-block' }}
+                className="mermaid-svg-stage"
+                style={{ width: `${zoom}%`, flexShrink: 0, margin: 'auto' }}
                 dangerouslySetInnerHTML={{ __html: svgMarkup }}
               />
             </div>
           ) : (
-            <div className="empty-state">No diagram available.</div>
+            <div className="empty-state" style={{ minHeight: '560px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              No diagram available.
+            </div>
           )}
         </div>
 
