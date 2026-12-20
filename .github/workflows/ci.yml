@@ -43,6 +43,11 @@ jobs:
           cache: maven
           cache-dependency-path: backend/pom.xml
 
+      - name: Configure Maven Central mirror
+        run: |
+          mkdir -p ~/.m2
+          printf '<settings><mirrors><mirror><id>central-mirror</id><url>https://maven-central.storage-download.googleapis.com/maven2</url><mirrorOf>central</mirrorOf></mirror></mirrors></settings>\n' > ~/.m2/settings.xml
+
       - name: Run Maven tests
         working-directory: backend
         env:
@@ -52,9 +57,7 @@ jobs:
           GITHUB_CLIENT_ID: ci-test-client-id
           GITHUB_CLIENT_SECRET: ci-test-client-secret
           PYTHON_EXECUTABLE: python3
-        run: |
-          chmod +x mvnw
-          ./mvnw -B --no-transfer-progress test
+        run: mvn -B --no-transfer-progress test
 
   frontend-ci:
     name: Frontend Lint & Build
