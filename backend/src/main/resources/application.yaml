@@ -47,6 +47,8 @@ repopulse:
     analysis-dlt-topic: analysis-jobs.DLT
     pr-analysis-topic: pr-analysis-jobs
     pr-analysis-dlt-topic: pr-analysis-jobs.DLT
+    understanding-topic: repopulse.understanding.requested
+    understanding-dlt-topic: repopulse.understanding.requested.DLT
     partitions: 3
     replication-factor: 1
     consumer:
@@ -56,6 +58,19 @@ repopulse:
       initial-interval-ms: 2000
       multiplier: 2.0
       max-interval-ms: 10000
+  understanding:
+    max-files: 5000
+    max-file-bytes: 1048576
+    job-timeout-seconds: 300
+    architecture:
+      max-class-nodes: 60
+      max-edges: 150
+    flow:
+      default-depth: 8
+      max-depth: 15
+      max-steps: 60
+    llm:
+      enabled: false
   worker:
     workspace-dir: ${java.io.tmpdir}/repopulse-workspaces
   python:

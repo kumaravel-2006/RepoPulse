@@ -5,6 +5,7 @@ import { AnalysisStatusBadge, RiskBadge } from '../components/StatusBadges'
 import OverviewTab from '../components/repo/OverviewTab'
 import CodeSmellsTab from '../components/repo/CodeSmellsTab'
 import ArchitectureTab from '../components/repo/ArchitectureTab'
+import UnderstandTab from '../components/repo/UnderstandTab'
 import GitInsightsTab from '../components/repo/GitInsightsTab'
 import CommitsTab from '../components/repo/CommitsTab'
 import PullRequestsTab from '../components/repo/PullRequestsTab'
@@ -26,6 +27,7 @@ const TABS = [
   { id: 'overview', label: 'Overview & Risk', shortLabel: 'Overview' },
   { id: 'smells', label: 'Code Smells', shortLabel: 'Code Smells' },
   { id: 'architecture', label: 'Architecture & Cycles', shortLabel: 'Architecture' },
+  { id: 'understand', label: 'Understand', shortLabel: 'Understand' },
   { id: 'git-insights', label: 'Hotspots, Churn & Ownership', shortLabel: 'Hotspots & Churn' },
   { id: 'commits', label: 'Commits & Diff', shortLabel: 'Commits & Diff' },
   { id: 'pull-requests', label: 'Pull Requests', shortLabel: 'Pull Requests' },
@@ -321,6 +323,9 @@ export default function RepositoryDetailPage() {
           {activeTab === 'smells' && <CodeSmellsTab details={activeAnalysis?.details} />}
           {activeTab === 'architecture' && (
             <ArchitectureTab analysis={activeAnalysis} details={activeAnalysis?.details} />
+          )}
+          {activeTab === 'understand' && (
+            <UnderstandTab key={activeAnalysis?.analysisId} analysis={activeAnalysis} />
           )}
           {activeTab === 'git-insights' && <GitInsightsTab details={activeAnalysis?.details} />}
           {activeTab === 'commits' && (

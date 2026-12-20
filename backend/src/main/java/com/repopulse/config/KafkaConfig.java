@@ -2,6 +2,7 @@ package com.repopulse.config;
 
 import com.repopulse.dto.AnalysisJob;
 import com.repopulse.dto.PullRequestAnalysisJob;
+import com.repopulse.understanding.job.UnderstandingJobMessage;
 import com.repopulse.exception.NonRetryableAnalysisException;
 import com.repopulse.kafka.AnalysisDeadLetterRecoverer;
 import com.repopulse.kafka.PullRequestDeadLetterRecoverer;
@@ -58,6 +59,8 @@ public class KafkaConfig {
     public static final String ANALYSIS_DLT_TOPIC = "analysis-jobs.DLT";
     public static final String PR_ANALYSIS_TOPIC = "pr-analysis-jobs";
     public static final String PR_ANALYSIS_DLT_TOPIC = "pr-analysis-jobs.DLT";
+    public static final String UNDERSTANDING_TOPIC = "repopulse.understanding.requested";
+    public static final String UNDERSTANDING_DLT_TOPIC = "repopulse.understanding.requested.DLT";
 
     @Value("${spring.kafka.bootstrap-servers:localhost:9092}")
     private String bootstrapServers;
@@ -73,6 +76,12 @@ public class KafkaConfig {
 
     @Value("${repopulse.kafka.pr-analysis-dlt-topic:" + PR_ANALYSIS_DLT_TOPIC + "}")
     private String prAnalysisDltTopic;
+
+    @Value("${repopulse.kafka.understanding-topic:" + UNDERSTANDING_TOPIC + "}")
+    private String understandingTopic;
+
+    @Value("${repopulse.kafka.understanding-dlt-topic:" + UNDERSTANDING_DLT_TOPIC + "}")
+    private String understandingDltTopic;
 
     @Value("${repopulse.kafka.partitions:3}")
     private int partitions;
@@ -153,6 +162,7 @@ public class KafkaConfig {
         delegates.put(String.class, new StringSerializer());
         delegates.put(AnalysisJob.class, new JacksonJsonSerializer<>());
         delegates.put(PullRequestAnalysisJob.class, new JacksonJsonSerializer<>());
+        delegates.put(UnderstandingJobMessage.class, new JacksonJsonSerializer<>());
 
         DelegatingByTypeSerializer valueSerializer =
                 new DelegatingByTypeSerializer(delegates, true);
@@ -363,6 +373,88 @@ public class KafkaConfig {
         factory.setConcurrency(consumerConcurrency);
         factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.RECORD);
         factory.setCommonErrorHandler(prAnalysisKafkaErrorHandler);
+        return factory;
+    }
+
+    @Bean
+    public NewTopic understandingJobsTopic() {
+        return TopicBuilder.name(understandingTopic)
+                .partitions(partitions)
+                .replicas(replicationFactor)
+                .build();
+    }
+
+    @Bean
+    public NewTopic understandingJobsDltTopic() {
+        return TopicBuilder.name(understandingDltTopic)
+                .partitions(partitions)
+                .replicas(replicationFactor)
+                .build();
+    }
+
+    @Bean
+    public ProducerFactory<String, UnderstandingJobMessage> understandingProducerFactory() {
+        Map<String, Object> props = baseProducerProps();
+        props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
+        props.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, JacksonJsonSerializer.class);
+        return new DefaultKafkaProducerFactory<>(props);
+    }
+
+    @Bean
+    public KafkaTemplate<String, UnderstandingJobMessage> understandingKafkaTemplate(
+            ProducerFactory<String, UnderstandingJobMessage> understandingProducerFactory) {
+        return new KafkaTemplate<>(understandingProducerFactory);
+    }
+
+    @Bean
+    public ConsumerFactory<String, UnderstandingJobMessage> understandingConsumerFactory() {
+        Map<String, Object> props = new HashMap<>();
+        props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
+        props.put(ConsumerConfig.GROUP_ID_CONFIG, groupId);
+        props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, autoOffsetReset);
+        props.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
+        props.put(ConsumerConfig.MAX_POLL_RECORDS_CONFIG, maxPollRecords);
+        props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
+        props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, ErrorHandlingDeserializer.class);
+        props.put(ErrorHandlingDeserializer.VALUE_DESERIALIZER_CLASS, JacksonJsonDeserializer.class.getName());
+        props.put(JacksonJsonDeserializer.TRUSTED_PACKAGES, "com.repopulse.dto,com.repopulse.understanding.job");
+        props.put(JacksonJsonDeserializer.VALUE_DEFAULT_TYPE, UnderstandingJobMessage.class.getName());
+        props.put(JacksonJsonDeserializer.USE_TYPE_INFO_HEADERS, false);
+        return new DefaultKafkaConsumerFactory<>(props);
+    }
+
+    @Bean
+    public DefaultErrorHandler understandingKafkaErrorHandler(
+            @Qualifier("dltKafkaTemplate") KafkaTemplate<Object, Object> dltKafkaTemplate) {
+        DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
+                dltKafkaTemplate,
+                (record, ex) -> new TopicPartition(understandingDltTopic, record.partition())
+        );
+        ExponentialBackOffWithMaxRetries backOff = new ExponentialBackOffWithMaxRetries(retryMaxAttempts);
+        backOff.setInitialInterval(retryInitialIntervalMs);
+        backOff.setMultiplier(retryMultiplier);
+        backOff.setMaxInterval(retryMaxIntervalMs);
+        DefaultErrorHandler errorHandler = new DefaultErrorHandler(recoverer, backOff);
+        errorHandler.addNotRetryableExceptions(
+                NonRetryableAnalysisException.class,
+                IllegalArgumentException.class,
+                DeserializationException.class,
+                MessageConversionException.class
+        );
+        errorHandler.setCommitRecovered(true);
+        return errorHandler;
+    }
+
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, UnderstandingJobMessage> understandingKafkaListenerContainerFactory(
+            ConsumerFactory<String, UnderstandingJobMessage> understandingConsumerFactory,
+            DefaultErrorHandler understandingKafkaErrorHandler) {
+        ConcurrentKafkaListenerContainerFactory<String, UnderstandingJobMessage> factory =
+                new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(understandingConsumerFactory);
+        factory.setConcurrency(consumerConcurrency);
+        factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.RECORD);
+        factory.setCommonErrorHandler(understandingKafkaErrorHandler);
         return factory;
     }
 

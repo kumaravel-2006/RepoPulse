@@ -119,3 +119,20 @@ export async function getPullRequestAnalysis(prAnalysisId) {
 export function getWebhookEndpointUrl() {
   return `${BACKEND_ORIGIN}/api/webhooks/github`
 }
+
+export async function startUnderstanding(analysisId, force = false) {
+  const { data } = await http.post(`/api/analyses/${analysisId}/understanding`, null, {
+    params: { force },
+  })
+  return data
+}
+
+export async function getUnderstandingStatus(analysisId) {
+  const { data } = await http.get(`/api/analyses/${analysisId}/understanding/status`)
+  return data
+}
+
+export async function getArchitectureView(analysisId, params = {}) {
+  const { data } = await http.get(`/api/analyses/${analysisId}/architecture`, { params })
+  return data
+}

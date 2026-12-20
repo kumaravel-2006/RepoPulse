@@ -1,5 +1,6 @@
 package com.repopulse.exception;
 
+import com.repopulse.understanding.architecture.UnderstandingNotReadyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -14,6 +15,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException exception) {
         return buildResponse(HttpStatus.NOT_FOUND, "Not Found", exception.getMessage());
+    }
+
+    @ExceptionHandler(UnderstandingNotReadyException.class)
+    public ResponseEntity<ErrorResponse> handleUnderstandingNotReady(UnderstandingNotReadyException exception) {
+        return buildResponse(HttpStatus.CONFLICT, "UNDERSTANDING_NOT_READY", exception.getMessage());
     }
 
     @ExceptionHandler({IllegalArgumentException.class, JacksonException.class})
