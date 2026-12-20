@@ -41,21 +41,60 @@ public class ArchitectureMermaidWriter {
                 .toList();
 
         if (granularity == ArchitectureDto.Granularity.CLASS) {
-            for (Layer layer : LAYER_ORDER) {
-                List<ArchitectureDto.ArchNode> inLayer = classNodes.stream()
-                        .filter(n -> n.layer() == layer)
+            List<String> services = classNodes.stream()
+                    .map(n -> extractServiceName(n.filePath()))
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .sorted()
+                    .toList();
+
+            if (services.size() >= 2) {
+                for (String service : services) {
+                    List<ArchitectureDto.ArchNode> inService = classNodes.stream()
+                            .filter(n -> service.equals(extractServiceName(n.filePath())))
+                            .sorted(Comparator.comparing(ArchitectureDto.ArchNode::id))
+                            .toList();
+                    if (inService.isEmpty()) {
+                        continue;
+                    }
+                    String sgId = "svc_" + service.replaceAll("[^A-Za-z0-9_]", "_");
+                    sb.append("  subgraph ").append(sgId)
+                            .append("[\"Service: ").append(escapeLabel(service)).append("\"]\n");
+                    for (ArchitectureDto.ArchNode node : inService) {
+                        sb.append("    ").append(node.id())
+                                .append("[\"").append(escapeLabel(node.label())).append("\"]\n");
+                    }
+                    sb.append("  end\n");
+                }
+                List<ArchitectureDto.ArchNode> shared = classNodes.stream()
+                        .filter(n -> extractServiceName(n.filePath()) == null)
                         .sorted(Comparator.comparing(ArchitectureDto.ArchNode::id))
                         .toList();
-                if (inLayer.isEmpty()) {
-                    continue;
+                if (!shared.isEmpty()) {
+                    sb.append("  subgraph sg_SHARED[\"Shared\"]\n");
+                    for (ArchitectureDto.ArchNode node : shared) {
+                        sb.append("    ").append(node.id())
+                                .append("[\"").append(escapeLabel(node.label())).append("\"]\n");
+                    }
+                    sb.append("  end\n");
                 }
-                sb.append("  subgraph sg_").append(layer.name())
-                        .append("[\"").append(escapeLabel(layer.getPluralTitle())).append("\"]\n");
-                for (ArchitectureDto.ArchNode node : inLayer) {
-                    sb.append("    ").append(node.id())
-                            .append("[\"").append(escapeLabel(node.label())).append("\"]\n");
+            } else {
+                for (Layer layer : LAYER_ORDER) {
+                    List<ArchitectureDto.ArchNode> inLayer = classNodes.stream()
+                            .filter(n -> n.layer() == layer)
+                            .sorted(Comparator.comparing(ArchitectureDto.ArchNode::id))
+                            .toList();
+                    if (inLayer.isEmpty()) {
+                        continue;
+                    }
+                    sb.append("  subgraph sg_").append(layer.name())
+                            .append("[\"").append(escapeLabel(layer.getPluralTitle())).append("\"]\n");
+                    for (ArchitectureDto.ArchNode node : inLayer) {
+                        sb.append("    ").append(node.id())
+                                .append("[\"").append(escapeLabel(node.label())).append("\"]\n");
+                    }
+                    sb.append("  end\n");
                 }
-                sb.append("  end\n");
             }
         } else {
             List<ArchitectureDto.ArchNode> sorted = classNodes.stream()
@@ -127,5 +166,17 @@ public class ArchitectureMermaidWriter {
             return "";
         }
         return raw.replace("\"", "'").replace("\r", " ").replace("\n", " ");
+    }
+
+    public static String extractServiceName(String filePath) {
+        if (filePath == null) {
+            return null;
+        }
+        String norm = filePath.replace('\\', '/');
+        int idx = norm.indexOf("/src/main/java/");
+        if (idx <= 0) {
+            return null;
+        }
+        return norm.substring(0, idx);
     }
 }

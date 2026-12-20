@@ -1,5 +1,9 @@
 package com.repopulse.understanding.architecture;
 
+import com.repopulse.dto.AnalysisDetails;
+import com.repopulse.dto.CodeSmell;
+import com.repopulse.dto.HotspotAnalysis;
+import com.repopulse.entity.Analysis;
 import com.repopulse.entity.RiskLevel;
 import com.repopulse.exception.ResourceNotFoundException;
 import com.repopulse.repository.AnalysisRepository;
@@ -246,6 +250,7 @@ public class ArchitectureService {
             archEdges = layerGraph.edges();
         }
 
+        Map<Long, String> riskReasons = buildRiskReasons(analysisId, allClassNodes);
         String mermaid = mermaidWriter.write(chosen, archNodes, archEdges);
         List<ArchitectureDto.ExplanationSection> explanation = explainer.explain(
                 allClassNodes,
@@ -253,7 +258,9 @@ public class ArchitectureService {
                 topicNodes,
                 endpointCount,
                 archNodes,
-                observations
+                observations,
+                allClassDeps,
+                riskReasons
         );
 
         return new ArchitectureDto.ArchitectureViewResponse(
@@ -488,5 +495,71 @@ public class ArchitectureService {
 
     private String sanitize(String value) {
         return value.replaceAll("[^A-Za-z0-9_]", "_");
+    }
+
+    private Map<Long, String> buildRiskReasons(Long analysisId, List<CodeNode> classNodes) {
+        Optional<Analysis> analysisOpt = analysisRepository.findById(analysisId);
+        if (analysisOpt.isEmpty() || analysisOpt.get().getDetailsJson() == null) {
+            return Map.of();
+        }
+        AnalysisDetails details;
+        try {
+            details = JSON_MAPPER.readValue(analysisOpt.get().getDetailsJson(), AnalysisDetails.class);
+        } catch (RuntimeException ex) {
+            return Map.of();
+        }
+        if (details == null) {
+            return Map.of();
+        }
+
+        Map<String, HotspotAnalysis> hotspotByFile = new HashMap<>();
+        if (details.hotspots() != null) {
+            for (HotspotAnalysis h : details.hotspots()) {
+                if (h.file() != null) {
+                    hotspotByFile.put(h.file().replace('\\', '/'), h);
+                }
+            }
+        }
+        Map<String, Integer> smellsByClass = new HashMap<>();
+        if (details.codeSmells() != null) {
+            for (CodeSmell s : details.codeSmells()) {
+                if (s.className() != null) {
+                    smellsByClass.merge(s.className(), 1, Integer::sum);
+                }
+            }
+        }
+
+        Map<Long, String> reasons = new HashMap<>();
+        for (CodeNode n : classNodes) {
+            if (n.getRiskLevel() == null) {
+                continue;
+            }
+            List<String> parts = new ArrayList<>();
+            HotspotAnalysis hotspot = null;
+            if (n.getFilePath() != null) {
+                String norm = n.getFilePath().replace('\\', '/');
+                for (Map.Entry<String, HotspotAnalysis> e : hotspotByFile.entrySet()) {
+                    if (norm.endsWith(e.getKey()) || e.getKey().endsWith(norm)) {
+                        hotspot = e.getValue();
+                        break;
+                    }
+                }
+            }
+            if (hotspot != null) {
+                if (hotspot.codeSmellCount() > 0) parts.add(hotspot.codeSmellCount() + " code smells");
+                if (hotspot.complexity() > 0) parts.add("complexity " + hotspot.complexity());
+                if (hotspot.dependencyCount() > 0) parts.add(hotspot.dependencyCount() + " dependencies");
+                if (hotspot.changeCount() > 0) parts.add(hotspot.changeCount() + " git changes");
+            } else {
+                int smells = smellsByClass.getOrDefault(n.getSimpleName(), smellsByClass.getOrDefault(n.getFqn(), 0));
+                if (smells > 0) {
+                    parts.add(smells + " code smells");
+                }
+            }
+            if (!parts.isEmpty()) {
+                reasons.put(n.getId(), String.join(", ", parts));
+            }
+        }
+        return reasons;
     }
 }

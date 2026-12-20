@@ -155,7 +155,40 @@ class ArchitectureExtractionTest {
                 new ArrayList<>(nodesByFqn.values()), List.of(), List.of(), 0, archNodes, observations
         );
         assertThat(explanation).extracting(ArchitectureDto.ExplanationSection::title)
-                .contains("Overview", "Layers", "Key classes", "Observations", "Caveat");
+                .contains("Overview", "Layers & Data Flow", "Key classes", "Observations", "Caveat");
+    }
+
+    @Test
+    void shouldDetectMicroservicesAndGroupMermaidByService() {
+        CodeNode bookingCtrl = new CodeNode();
+        bookingCtrl.setKind(NodeKind.CLASS);
+        bookingCtrl.setSimpleName("BookingController");
+        bookingCtrl.setLayer(Layer.CONTROLLER);
+        bookingCtrl.setModule("booking");
+        bookingCtrl.setFilePath("booking-service/src/main/java/com/booking/BookingController.java");
+
+        CodeNode paymentSvc = new CodeNode();
+        paymentSvc.setKind(NodeKind.CLASS);
+        paymentSvc.setSimpleName("PaymentService");
+        paymentSvc.setLayer(Layer.SERVICE);
+        paymentSvc.setModule("payment");
+        paymentSvc.setFilePath("payment-service/src/main/java/com/payment/PaymentService.java");
+
+        List<ArchitectureDto.ArchNode> archNodes = List.of(
+                new ArchitectureDto.ArchNode("n1", 1L, "CLASS", "BookingController", Layer.CONTROLLER, "booking", bookingCtrl.getFilePath(), null, null, 0, 0),
+                new ArchitectureDto.ArchNode("n2", 2L, "CLASS", "PaymentService", Layer.SERVICE, "payment", paymentSvc.getFilePath(), null, null, 0, 0)
+        );
+
+        String mermaid = new ArchitectureMermaidWriter().write(ArchitectureDto.Granularity.CLASS, archNodes, List.of());
+        assertThat(mermaid).contains("subgraph svc_booking_service[\"Service: booking-service\"]");
+        assertThat(mermaid).contains("subgraph svc_payment_service[\"Service: payment-service\"]");
+
+        List<ArchitectureDto.ExplanationSection> explanation = new ArchitectureExplainer().explain(
+                List.of(bookingCtrl, paymentSvc), List.of(), List.of(), 0, archNodes, List.of()
+        );
+        assertThat(explanation).extracting(ArchitectureDto.ExplanationSection::title)
+                .contains("Overview", "Microservices", "Layers & Data Flow", "Caveat");
+        assertThat(explanation.get(1).text()).contains("booking-service", "payment-service");
     }
 
     @Test
