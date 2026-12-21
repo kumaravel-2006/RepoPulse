@@ -120,6 +120,30 @@ public class ClassIndex {
         }
 
         Set<String> annotations = extractAnnotationNames(type.getAnnotations());
+        List<String> classRequestMappings = type.getAnnotationByName("RequestMapping")
+                .map(this::extractMappingPaths)
+                .orElse(List.of());
+        Map<String, String> staticConstants = new LinkedHashMap<>();
+        for (FieldDeclaration fd : type.getFields()) {
+            if (fd.isStatic() && fd.isFinal()) {
+                fd.getVariables().forEach(v -> v.getInitializer().ifPresent(init -> {
+                    if (init.isStringLiteralExpr()) {
+                        staticConstants.put(v.getNameAsString(), init.asStringLiteralExpr().asString());
+                    }
+                }));
+            }
+        }
+        String tableName = type.getAnnotationByName("Table")
+                .filter(com.github.javaparser.ast.expr.AnnotationExpr::isNormalAnnotationExpr)
+                .flatMap(a -> a.asNormalAnnotationExpr().getPairs().stream()
+                        .filter(p -> "name".equals(p.getNameAsString()))
+                        .map(p -> p.getValue().isStringLiteralExpr()
+                                ? p.getValue().asStringLiteralExpr().asString()
+                                : null)
+                        .filter(Objects::nonNull)
+                        .filter(s -> !s.isBlank())
+                        .findFirst())
+                .orElse(null);
         List<ClassInfo.FieldInfo> fields = new ArrayList<>();
         for (FieldDeclaration fd : type.getFields()) {
             Set<String> fieldAnnots = extractAnnotationNames(fd.getAnnotations());
@@ -168,6 +192,9 @@ public class ClassIndex {
                 extendsRaw,
                 implementsRaw,
                 springDataEntityType,
+                tableName,
+                classRequestMappings,
+                staticConstants,
                 fields,
                 constructors,
                 methods
@@ -202,6 +229,32 @@ public class ClassIndex {
     private static String stripGenerics(String typeName) {
         int idx = typeName.indexOf('<');
         return idx > 0 ? typeName.substring(0, idx).trim() : typeName.trim();
+    }
+
+    private List<String> extractMappingPaths(AnnotationExpr annot) {
+        List<String> paths = new ArrayList<>();
+        if (annot.isSingleMemberAnnotationExpr()) {
+            collectStrings(annot.asSingleMemberAnnotationExpr().getMemberValue(), paths);
+        } else if (annot.isNormalAnnotationExpr()) {
+            annot.asNormalAnnotationExpr().getPairs().forEach(pair -> {
+                if ("value".equals(pair.getNameAsString()) || "path".equals(pair.getNameAsString())) {
+                    collectStrings(pair.getValue(), paths);
+                }
+            });
+        }
+        return paths;
+    }
+
+    private void collectStrings(com.github.javaparser.ast.expr.Expression expr, List<String> out) {
+        if (expr.isStringLiteralExpr()) {
+            out.add(expr.asStringLiteralExpr().asString());
+        } else if (expr.isArrayInitializerExpr()) {
+            expr.asArrayInitializerExpr().getValues().forEach(v -> {
+                if (v.isStringLiteralExpr()) {
+                    out.add(v.asStringLiteralExpr().asString());
+                }
+            });
+        }
     }
 
     public Collection<ClassInfo> allClasses() {

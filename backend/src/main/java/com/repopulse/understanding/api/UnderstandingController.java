@@ -2,6 +2,8 @@ package com.repopulse.understanding.api;
 
 import com.repopulse.understanding.architecture.ArchitectureDto;
 import com.repopulse.understanding.architecture.ArchitectureService;
+import com.repopulse.understanding.flow.FlowDto;
+import com.repopulse.understanding.flow.FlowService;
 import com.repopulse.understanding.job.UnderstandingJobEntity;
 import com.repopulse.understanding.job.UnderstandingJobService;
 import com.repopulse.understanding.job.UnderstandingJobStatus;
@@ -33,12 +35,15 @@ public class UnderstandingController {
 
     private final UnderstandingJobService jobService;
     private final ArchitectureService architectureService;
+    private final FlowService flowService;
 
     public UnderstandingController(
             UnderstandingJobService jobService,
-            ArchitectureService architectureService) {
+            ArchitectureService architectureService,
+            FlowService flowService) {
         this.jobService = jobService;
         this.architectureService = architectureService;
+        this.flowService = flowService;
     }
 
     @PostMapping("/understanding")
@@ -93,6 +98,21 @@ public class UnderstandingController {
                 includeEntity
         );
         return ResponseEntity.ok(architectureService.getArchitecture(analysisId, options));
+    }
+
+    @GetMapping("/endpoints")
+    public ResponseEntity<FlowDto.EndpointsResponse> listEndpoints(@PathVariable Long analysisId) {
+        return ResponseEntity.ok(flowService.listEndpoints(analysisId));
+    }
+
+    @GetMapping("/flow")
+    public ResponseEntity<FlowDto.FlowViewResponse> getFlow(
+            @PathVariable Long analysisId,
+            @RequestParam Long endpointId,
+            @RequestParam(required = false) Integer maxDepth,
+            @RequestParam(defaultValue = "false") boolean includeUtil,
+            @RequestParam(defaultValue = "true") boolean includeAsync) {
+        return ResponseEntity.ok(flowService.getFlow(analysisId, endpointId, maxDepth, includeUtil, includeAsync));
     }
 
     private UnderstandingJobService.JobStats parseStats(String json) {

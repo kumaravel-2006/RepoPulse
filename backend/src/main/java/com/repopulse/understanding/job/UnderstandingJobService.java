@@ -7,10 +7,7 @@ import com.repopulse.entity.User;
 import com.repopulse.exception.ResourceNotFoundException;
 import com.repopulse.repository.AnalysisRepository;
 import com.repopulse.service.GitService;
-import com.repopulse.understanding.extract.InjectionExtractor;
-import com.repopulse.understanding.extract.InterfaceCollapser;
-import com.repopulse.understanding.extract.LayerClassifier;
-import com.repopulse.understanding.extract.ModuleResolver;
+import com.repopulse.understanding.extract.*;
 import com.repopulse.understanding.graph.GraphBuilder;
 import com.repopulse.understanding.parse.ClassIndex;
 import com.repopulse.understanding.parse.ParserFactory;
@@ -63,6 +60,10 @@ public class UnderstandingJobService {
     private final ModuleResolver moduleResolver = new ModuleResolver();
     private final InterfaceCollapser interfaceCollapser = new InterfaceCollapser();
     private final InjectionExtractor injectionExtractor = new InjectionExtractor();
+    private final EndpointExtractor endpointExtractor = new EndpointExtractor();
+    private final CallExtractor callExtractor = new CallExtractor();
+    private final KafkaExtractor kafkaExtractor = new KafkaExtractor();
+    private final TableResolver tableResolver = new TableResolver();
 
     public UnderstandingJobService(
             AnalysisRepository analysisRepository,
@@ -230,14 +231,33 @@ public class UnderstandingJobService {
         InterfaceCollapser.CollapseResult collapseResult = interfaceCollapser.collapse(index, layerClassifier);
         List<InjectionExtractor.InjectionEdge> injections = injectionExtractor.extract(index, collapseResult);
 
-        GraphBuilder.BuildStats buildStats = graphBuilder.persistGraph(analysis, index, collapseResult, injections);
+        kafkaExtractor.loadContext(repoRoot, index);
+        List<EndpointExtractor.ExtractedEndpoint> endpoints = endpointExtractor.extract(index, collapseResult);
+        CallExtractor.ExtractionResult callResult = callExtractor.extract(index, collapseResult, layerClassifier, kafkaExtractor);
+        List<KafkaExtractor.KafkaConsumeEdge> kafkaConsumers = kafkaExtractor.extractConsumers(index, collapseResult);
+        Map<String, String> repoToTable = tableResolver.resolveRepositoryTables(index, layerClassifier);
+
+        if (callResult.totalCalls() > 0 && ((double) callResult.unresolvedCalls() / callResult.totalCalls()) > 0.5) {
+            warnings.add("LOW_RESOLUTION");
+        }
+
+        GraphBuilder.BuildStats buildStats = graphBuilder.persistGraph(
+                analysis,
+                index,
+                collapseResult,
+                injections,
+                endpoints,
+                callResult.events(),
+                kafkaConsumers,
+                repoToTable
+        );
         JobStats stats = new JobStats(
                 index.getFilesParsed(),
                 discovery.filesSkipped(),
                 buildStats.classes(),
                 buildStats.endpoints(),
                 buildStats.edges(),
-                0,
+                callResult.unresolvedCalls(),
                 index.getParseErrors()
         );
 

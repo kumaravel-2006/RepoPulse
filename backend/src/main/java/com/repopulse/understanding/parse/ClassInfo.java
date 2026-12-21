@@ -5,6 +5,7 @@ import com.repopulse.understanding.graph.Layer;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class ClassInfo {
@@ -43,6 +44,9 @@ public class ClassInfo {
     private final List<String> implementsRawTypes;
     private final List<String> resolvedSuperTypes = new ArrayList<>();
     private final String springDataEntityType;
+    private final String tableName;
+    private final List<String> requestMappingPaths;
+    private final Map<String, String> staticStringConstants;
     private final List<FieldInfo> fields;
     private final List<ConstructorInfo> constructors;
     private final List<MethodInfo> methods;
@@ -61,6 +65,9 @@ public class ClassInfo {
             List<String> extendsRawTypes,
             List<String> implementsRawTypes,
             String springDataEntityType,
+            String tableName,
+            List<String> requestMappingPaths,
+            Map<String, String> staticStringConstants,
             List<FieldInfo> fields,
             List<ConstructorInfo> constructors,
             List<MethodInfo> methods) {
@@ -74,6 +81,9 @@ public class ClassInfo {
         this.extendsRawTypes = extendsRawTypes;
         this.implementsRawTypes = implementsRawTypes;
         this.springDataEntityType = springDataEntityType;
+        this.tableName = tableName;
+        this.requestMappingPaths = requestMappingPaths;
+        this.staticStringConstants = staticStringConstants;
         this.fields = fields;
         this.constructors = constructors;
         this.methods = methods;
@@ -121,6 +131,18 @@ public class ClassInfo {
 
     public String getSpringDataEntityType() {
         return springDataEntityType;
+    }
+
+    public String getTableName() {
+        return tableName;
+    }
+
+    public List<String> getRequestMappingPaths() {
+        return requestMappingPaths;
+    }
+
+    public Map<String, String> getStaticStringConstants() {
+        return staticStringConstants;
     }
 
     public List<FieldInfo> getFields() {

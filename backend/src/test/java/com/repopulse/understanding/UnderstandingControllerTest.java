@@ -4,6 +4,8 @@ import com.repopulse.understanding.api.UnderstandingController;
 import com.repopulse.understanding.architecture.ArchitectureDto;
 import com.repopulse.understanding.architecture.ArchitectureService;
 import com.repopulse.understanding.architecture.UnderstandingNotReadyException;
+import com.repopulse.understanding.flow.FlowDto;
+import com.repopulse.understanding.flow.FlowService;
 import com.repopulse.understanding.job.UnderstandingJobEntity;
 import com.repopulse.understanding.job.UnderstandingJobService;
 import com.repopulse.understanding.job.UnderstandingJobStatus;
@@ -34,6 +36,9 @@ class UnderstandingControllerTest {
 
     @MockitoBean
     private ArchitectureService architectureService;
+
+    @MockitoBean
+    private FlowService flowService;
 
     @Test
     void shouldReturn202WhenJobStartedAnd200WhenAlreadyCompleted() throws Exception {
@@ -86,5 +91,32 @@ class UnderstandingControllerTest {
                 .andExpect(jsonPath("$.analysisId").value(42))
                 .andExpect(jsonPath("$.granularity").value("CLASS"))
                 .andExpect(jsonPath("$.mermaid").value("flowchart LR\n  n1[\"OrderController\"]"));
+    }
+
+    @Test
+    void shouldReturnEndpointsListAndFlowView() throws Exception {
+        when(flowService.listEndpoints(42L)).thenReturn(new FlowDto.EndpointsResponse(
+                List.of(new FlowDto.EndpointSummary(310L, "POST", "/orders", "OrderController#create", null)),
+                null
+        ));
+
+        mockMvc.perform(get("/api/analyses/42/endpoints"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.endpoints[0].httpMethod").value("POST"))
+                .andExpect(jsonPath("$.endpoints[0].path").value("/orders"));
+
+        when(flowService.getFlow(42L, 310L, null, false, true)).thenReturn(new FlowDto.FlowViewResponse(
+                42L,
+                new FlowDto.EndpointSummary(310L, "POST", "/orders", "OrderController#create", null),
+                "sequenceDiagram\n  p0->>p1: POST /orders",
+                List.of(),
+                List.of(),
+                List.of()
+        ));
+
+        mockMvc.perform(get("/api/analyses/42/flow").param("endpointId", "310"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.endpoint.endpointId").value(310))
+                .andExpect(jsonPath("$.mermaid").value("sequenceDiagram\n  p0->>p1: POST /orders"));
     }
 }

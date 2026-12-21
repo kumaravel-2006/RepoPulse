@@ -136,3 +136,13 @@ export async function getArchitectureView(analysisId, params = {}) {
   const { data } = await http.get(`/api/analyses/${analysisId}/architecture`, { params })
   return data
 }
+
+export async function getUnderstandingEndpoints(analysisId) {
+  const { data } = await http.get(`/api/analyses/${analysisId}/endpoints`)
+  return data
+}
+
+export async function getRequestFlow(analysisId, params = {}) {
+  const { data } = await http.get(`/api/analyses/${analysisId}/flow`, { params })
+  return data
+}
