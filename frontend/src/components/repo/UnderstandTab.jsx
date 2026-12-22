@@ -96,7 +96,6 @@ export default function UnderstandTab({ analysis }) {
     }
   }, [analysisId])
 
-  // Poll every 2 seconds while PENDING or RUNNING
   useEffect(() => {
     if (!analysisId) return
     if (jobStatus?.status !== 'PENDING' && jobStatus?.status !== 'RUNNING') return
@@ -113,7 +112,6 @@ export default function UnderstandTab({ analysis }) {
     return () => clearInterval(timer)
   }, [analysisId, jobStatus?.status])
 
-  // Fetch Architecture View
   useEffect(() => {
     if (!analysisId || jobStatus?.status !== 'COMPLETED' || subTab !== 'architecture') return
     let cancelled = false
@@ -145,7 +143,6 @@ export default function UnderstandTab({ analysis }) {
     }
   }, [analysisId, jobStatus?.status, subTab, granularity, includeDto, includeConfig, includeUtil, includeEntity])
 
-  // Fetch Endpoints list when switching to Request Flow
   useEffect(() => {
     if (!analysisId || jobStatus?.status !== 'COMPLETED' || subTab !== 'flow') return
     let cancelled = false
@@ -173,7 +170,6 @@ export default function UnderstandTab({ analysis }) {
     }
   }, [analysisId, jobStatus?.status, subTab])
 
-  // Fetch Request Flow for selected endpoint
   useEffect(() => {
     if (!analysisId || jobStatus?.status !== 'COMPLETED' || subTab !== 'flow' || !selectedEndpointId) return
     let cancelled = false
@@ -207,7 +203,6 @@ export default function UnderstandTab({ analysis }) {
 
   const activeMermaid = subTab === 'architecture' ? archData?.mermaid : flowData?.mermaid
 
-  // Render Mermaid diagram whenever activeMermaid changes
   useEffect(() => {
     let cancelled = false
     async function renderDiagram() {
@@ -299,7 +294,7 @@ export default function UnderstandTab({ analysis }) {
 
   if (!jobStatus?.status) {
     return (
-      <div className="panel" style={{ textAlign: 'center', padding: '2.25rem 1.5rem' }}>
+      <div className="panel" style={{ textAlign: 'center', padding: '2.5rem 1.5rem' }}>
         <h3 style={{ marginTop: 0 }}>Repository Understanding</h3>
         <p style={{ color: 'var(--text-muted, #64748b)', maxWidth: 520, margin: '0.5rem auto 1.25rem' }}>
           Generate an architectural dependency flowchart, endpoint request-flow sequence diagrams, and plain-English explanations from this repository&apos;s Java source code.
@@ -318,7 +313,7 @@ export default function UnderstandTab({ analysis }) {
 
   if (jobStatus.status === 'PENDING' || jobStatus.status === 'RUNNING') {
     return (
-      <div className="panel" style={{ textAlign: 'center', padding: '2.25rem 1.5rem' }}>
+      <div className="panel" style={{ textAlign: 'center', padding: '2.5rem 1.5rem' }}>
         <h3 style={{ marginTop: 0 }}>Analyzing Repository Understanding...</h3>
         <p style={{ color: 'var(--text-muted, #64748b)' }}>
           Job #{jobStatus.jobId} is currently <strong>{jobStatus.status}</strong>. Parsing Java sources, call chains, Kafka topics, and JPA tables...
@@ -348,15 +343,18 @@ export default function UnderstandTab({ analysis }) {
   ].filter((w, i, arr) => arr.indexOf(w) === i && !dismissedWarnings[w])
 
   const activeExplanation = subTab === 'architecture' ? archData?.explanation : flowData?.explanation
+  const mainExplanationSections = (activeExplanation || []).filter((s) => s.title !== 'Caveat')
+  const caveatSection = (activeExplanation || []).find((s) => s.title === 'Caveat')
+
   const diagramLoading = subTab === 'architecture' ? archLoading : flowLoading
   const activeError = subTab === 'architecture' ? archError : flowError
   const selectedStep = (flowData?.steps || []).find((s) => s.index === selectedStepIndex)
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      {/* Sub-tab header + controls */}
-      <div className="panel" style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      {/* Clean Header Bar: Sub-tabs + Actions + View Controls */}
+      <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div style={{ display: 'inline-flex', gap: '0.4rem' }}>
             <button
               type="button"
@@ -374,14 +372,28 @@ export default function UnderstandTab({ analysis }) {
             </button>
           </div>
 
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-secondary" onClick={handleCopyMermaid} disabled={!activeMermaid}>
+              {copied ? 'Copied!' : 'Copy Mermaid'}
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={handleDownloadSvg} disabled={!svgMarkup}>
+              Download SVG
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={() => handleGenerate(true)}>
+              Regenerate
+            </button>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', paddingTop: '0.65rem', borderTop: '1px solid rgba(148, 163, 184, 0.18)' }}>
           {subTab === 'architecture' ? (
             <>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.9rem' }}>
-                <span>Granularity:</span>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.88rem' }}>
+                <span style={{ color: 'var(--text-muted, #64748b)' }}>Granularity</span>
                 <select
                   value={granularity}
                   onChange={(e) => setGranularity(e.target.value)}
-                  style={{ padding: '0.3rem 0.5rem', borderRadius: 6 }}
+                  style={{ padding: '0.3rem 0.55rem', borderRadius: 6 }}
                 >
                   <option value="AUTO">Auto{archData?.granularity && granularity === 'AUTO' ? ` (${archData.granularity})` : ''}</option>
                   <option value="CLASS">Class</option>
@@ -389,62 +401,50 @@ export default function UnderstandTab({ analysis }) {
                   <option value="LAYER">Layer</option>
                 </select>
               </label>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.88rem' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.88rem' }}>
                 <input type="checkbox" checked={includeDto} onChange={(e) => setIncludeDto(e.target.checked)} />
                 DTOs
               </label>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.88rem' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.88rem' }}>
                 <input type="checkbox" checked={includeConfig} onChange={(e) => setIncludeConfig(e.target.checked)} />
                 Config
               </label>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.88rem' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.88rem' }}>
                 <input type="checkbox" checked={includeUtil} onChange={(e) => setIncludeUtil(e.target.checked)} />
                 Util/Other
               </label>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.88rem' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.88rem' }}>
                 <input type="checkbox" checked={includeEntity} onChange={(e) => setIncludeEntity(e.target.checked)} />
                 Entities
               </label>
             </>
           ) : (
             <>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.9rem' }}>
-                <span>Max Depth:</span>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.88rem' }}>
+                <span style={{ color: 'var(--text-muted, #64748b)' }}>Max Depth</span>
                 <input
                   type="number"
                   min={1}
                   max={15}
                   value={maxDepth}
                   onChange={(e) => setMaxDepth(Math.max(1, Math.min(15, Number(e.target.value) || 8)))}
-                  style={{ width: 58, padding: '0.25rem 0.4rem', borderRadius: 6 }}
+                  style={{ width: 58, padding: '0.25rem 0.45rem', borderRadius: 6 }}
                 />
               </label>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.88rem' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.88rem' }}>
                 <input type="checkbox" checked={flowIncludeUtil} onChange={(e) => setFlowIncludeUtil(e.target.checked)} />
                 Include Util/Other
               </label>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.88rem' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.88rem' }}>
                 <input type="checkbox" checked={includeAsync} onChange={(e) => setIncludeAsync(e.target.checked)} />
                 Follow Async Kafka
               </label>
             </>
           )}
         </div>
-
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-secondary" onClick={handleCopyMermaid} disabled={!activeMermaid}>
-            {copied ? 'Copied!' : 'Copy Mermaid source'}
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={handleDownloadSvg} disabled={!svgMarkup}>
-            Download SVG
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={() => handleGenerate(true)}>
-            Regenerate
-          </button>
-        </div>
       </div>
 
-      {/* Endpoint picker for Request Flow */}
+      {/* Endpoint Picker (Request Flow only) */}
       {subTab === 'flow' && (
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           {endpointsLoading ? (
@@ -454,16 +454,16 @@ export default function UnderstandTab({ analysis }) {
           ) : (
             <>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                <strong>Select Endpoint ({filteredEndpoints.length})</strong>
+                <strong>Endpoints ({filteredEndpoints.length})</strong>
                 <input
                   type="text"
-                  placeholder="Search by path, method, or handler..."
+                  placeholder="Filter by path, method, or handler..."
                   value={endpointSearch}
                   onChange={(e) => setEndpointSearch(e.target.value)}
                   style={{ padding: '0.35rem 0.65rem', borderRadius: 6, minWidth: 260 }}
                 />
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', maxHeight: 150, overflowY: 'auto' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', maxHeight: 140, overflowY: 'auto' }}>
                 {filteredEndpoints.map((ep) => {
                   const isSelected = ep.endpointId === selectedEndpointId
                   const methodStyle = HTTP_METHOD_COLORS[ep.httpMethod] || { bg: '#e2e8f0', color: '#334155' }
@@ -489,7 +489,7 @@ export default function UnderstandTab({ analysis }) {
         </div>
       )}
 
-      {/* Warnings banner */}
+      {/* Warnings */}
       {allWarnings.map((warning) => (
         <div
           key={warning}
@@ -512,189 +512,207 @@ export default function UnderstandTab({ analysis }) {
 
       {activeError && <div className="alert alert-danger">{activeError}</div>}
 
-      {/* Main split: Diagram (~65%) + Explanation (~35%) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.85fr) minmax(280px, 1fr)', gap: '1rem', alignItems: 'start' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div className="panel" style={{ overflow: 'hidden' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <div style={{ display: 'flex', gap: '0.75rem', fontSize: '0.8rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                {subTab === 'architecture' ? (
-                  <>
-                    <span><span style={{ display: 'inline-block', width: 10, height: 10, background: '#f8d7da', border: '1px solid #c0392b', marginRight: 4 }} />High risk</span>
-                    <span><span style={{ display: 'inline-block', width: 10, height: 10, background: '#fff3cd', border: '1px solid #d68910', marginRight: 4 }} />Medium risk</span>
-                    <span><span style={{ display: 'inline-block', width: 10, height: 10, background: '#d4edda', border: '1px solid #1e8449', marginRight: 4 }} />Low risk</span>
-                    <span>Solid = dependency/call</span>
-                    <span>Dashed = Kafka event</span>
-                    <span>Thick = database</span>
-                  </>
-                ) : (
-                  <span>
-                    {flowData?.endpoint ? (
-                      <>
-                        <strong>{flowData.endpoint.httpMethod} {flowData.endpoint.path}</strong> ({flowData.endpoint.handler})
-                      </>
-                    ) : 'Sequence Diagram'}
-                  </span>
-                )}
-              </div>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.82rem' }}>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  style={{ padding: '0.15rem 0.45rem', fontSize: '0.8rem' }}
-                  onClick={() => setZoom((z) => Math.max(50, z - 25))}
-                  aria-label="Zoom out"
-                >
-                  -
-                </button>
-                <input
-                  type="range"
-                  min={50}
-                  max={250}
-                  step={10}
-                  value={zoom}
-                  onChange={(e) => setZoom(Number(e.target.value))}
-                />
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  style={{ padding: '0.15rem 0.45rem', fontSize: '0.8rem' }}
-                  onClick={() => setZoom((z) => Math.min(250, z + 25))}
-                  aria-label="Zoom in"
-                >
-                  +
-                </button>
-                <span style={{ minWidth: 42, textAlign: 'right' }}>{zoom}%</span>
-                {zoom !== 100 && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    style={{ padding: '0.15rem 0.45rem', fontSize: '0.78rem' }}
-                    onClick={() => setZoom(100)}
-                  >
-                    Reset
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {diagramLoading ? (
-              <div className="empty-state" style={{ minHeight: '560px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                Rendering diagram...
-              </div>
-            ) : mermaidError ? (
-              <div>
-                <div className="alert alert-danger" style={{ marginBottom: '0.75rem' }}>
-                  The diagram could not be rendered.
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => setShowRawMermaid((v) => !v)}
-                >
-                  {showRawMermaid ? 'Hide Mermaid source' : 'Show Mermaid source'}
-                </button>
-                {showRawMermaid && (
-                  <pre style={{ marginTop: '0.75rem', padding: '0.75rem', background: '#0f172a', color: '#e2e8f0', borderRadius: 8, overflowX: 'auto' }}>
-                    {activeMermaid}
-                  </pre>
-                )}
-              </div>
-            ) : svgMarkup ? (
-              <div
-                style={{
-                  display: 'flex',
-                  overflow: 'auto',
-                  minHeight: '560px',
-                  height: '72vh',
-                  maxHeight: '780px',
-                  border: '1px solid rgba(148, 163, 184, 0.2)',
-                  borderRadius: 8,
-                  padding: '1rem',
-                  background: '#ffffff',
-                }}
-              >
-                <style>{`
-                  .mermaid-svg-stage svg {
-                    width: 100% !important;
-                    height: auto !important;
-                    max-width: none !important;
-                    display: block;
-                  }
-                `}</style>
-                <div
-                  className="mermaid-svg-stage"
-                  style={{ width: `${zoom}%`, flexShrink: 0, margin: 'auto' }}
-                  dangerouslySetInnerHTML={{ __html: svgMarkup }}
-                />
-              </div>
+      {/* Full-Width Diagram Viewer */}
+      <div className="panel" style={{ overflow: 'hidden' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', gap: '0.85rem', fontSize: '0.82rem', flexWrap: 'wrap', alignItems: 'center', color: 'var(--text-muted, #64748b)' }}>
+            {subTab === 'architecture' ? (
+              <>
+                <span><span style={{ display: 'inline-block', width: 10, height: 10, background: '#f8d7da', border: '1px solid #c0392b', marginRight: 4 }} />High risk</span>
+                <span><span style={{ display: 'inline-block', width: 10, height: 10, background: '#fff3cd', border: '1px solid #d68910', marginRight: 4 }} />Medium risk</span>
+                <span><span style={{ display: 'inline-block', width: 10, height: 10, background: '#d4edda', border: '1px solid #1e8449', marginRight: 4 }} />Low risk</span>
+                <span>Solid = dependency/call</span>
+                <span>Dashed = Kafka</span>
+                <span>Thick = database</span>
+              </>
             ) : (
-              <div className="empty-state" style={{ minHeight: '560px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                No diagram available.
-              </div>
+              <span style={{ color: 'inherit' }}>
+                {flowData?.endpoint ? (
+                  <>
+                    <strong>{flowData.endpoint.httpMethod} {flowData.endpoint.path}</strong> &mdash; {flowData.endpoint.handler}
+                  </>
+                ) : 'Sequence Diagram'}
+              </span>
             )}
           </div>
 
-          {/* Numbered step list for Request Flow */}
-          {subTab === 'flow' && flowData?.steps?.length > 0 && (
-            <div className="panel">
-              <h3 style={{ marginTop: 0 }}>Execution Steps</h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                {flowData.steps.map((step) => {
-                  const active = step.index === selectedStepIndex
-                  return (
-                    <button
-                      key={step.index}
-                      type="button"
-                      onClick={() => setSelectedStepIndex(step.index)}
-                      style={{
-                        textAlign: 'left',
-                        padding: '0.5rem 0.75rem',
-                        borderRadius: 6,
-                        border: active ? '1px solid #3b82f6' : '1px solid rgba(148,163,184,0.25)',
-                        background: active ? 'rgba(59,130,246,0.08)' : 'transparent',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        gap: '0.75rem',
-                      }}
-                    >
-                      <span>
-                        <strong>{step.index}.</strong> [{step.type}] {step.from} &rarr; {step.to}: <code>{step.label}</code>
-                        {step.async && <span style={{ marginLeft: 6, fontSize: '0.75rem', color: '#6366f1' }}>(async)</span>}
-                      </span>
-                      {step.riskLevel && <RiskBadge level={step.riskLevel} />}
-                    </button>
-                  )
-                })}
-              </div>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.82rem' }}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ padding: '0.15rem 0.45rem', fontSize: '0.8rem' }}
+              onClick={() => setZoom((z) => Math.max(50, z - 25))}
+              aria-label="Zoom out"
+            >
+              -
+            </button>
+            <input
+              type="range"
+              min={50}
+              max={250}
+              step={10}
+              value={zoom}
+              onChange={(e) => setZoom(Number(e.target.value))}
+            />
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ padding: '0.15rem 0.45rem', fontSize: '0.8rem' }}
+              onClick={() => setZoom((z) => Math.min(250, z + 25))}
+              aria-label="Zoom in"
+            >
+              +
+            </button>
+            <span style={{ minWidth: 42, textAlign: 'right' }}>{zoom}%</span>
+            {zoom !== 100 && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ padding: '0.15rem 0.45rem', fontSize: '0.78rem' }}
+                onClick={() => setZoom(100)}
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
 
-              {selectedStep && (
-                <div className="alert alert-info" style={{ marginTop: '0.75rem' }}>
-                  <strong>Step {selectedStep.index} details:</strong>{' '}
-                  Target: <code>{selectedStep.to}</code>
-                  {selectedStep.layer && <> | Layer: <code>{selectedStep.layer}</code></>}
-                  {selectedStep.riskLevel && <> | Risk: <strong>{selectedStep.riskLevel}</strong></>}
-                  {selectedStep.filePath && <> | File: <code>{selectedStep.filePath}</code></>}
-                </div>
-              )}
+        {diagramLoading ? (
+          <div className="empty-state" style={{ minHeight: '540px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            Rendering diagram...
+          </div>
+        ) : mermaidError ? (
+          <div>
+            <div className="alert alert-danger" style={{ marginBottom: '0.75rem' }}>
+              The diagram could not be rendered.
+            </div>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setShowRawMermaid((v) => !v)}
+            >
+              {showRawMermaid ? 'Hide Mermaid source' : 'Show Mermaid source'}
+            </button>
+            {showRawMermaid && (
+              <pre style={{ marginTop: '0.75rem', padding: '0.75rem', background: '#0f172a', color: '#e2e8f0', borderRadius: 8, overflowX: 'auto' }}>
+                {activeMermaid}
+              </pre>
+            )}
+          </div>
+        ) : svgMarkup ? (
+          <div
+            style={{
+              display: 'flex',
+              overflow: 'auto',
+              minHeight: '540px',
+              height: '68vh',
+              maxHeight: '760px',
+              border: '1px solid rgba(148, 163, 184, 0.2)',
+              borderRadius: 8,
+              padding: '1rem',
+              background: '#ffffff',
+            }}
+          >
+            <style>{`
+              .mermaid-svg-stage svg {
+                width: 100% !important;
+                height: auto !important;
+                max-width: none !important;
+                display: block;
+              }
+            `}</style>
+            <div
+              className="mermaid-svg-stage"
+              style={{ width: `${zoom}%`, flexShrink: 0, margin: 'auto' }}
+              dangerouslySetInnerHTML={{ __html: svgMarkup }}
+            />
+          </div>
+        ) : (
+          <div className="empty-state" style={{ minHeight: '540px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            No diagram available.
+          </div>
+        )}
+      </div>
+
+      {/* Clean Explanation Cards Below the Diagram */}
+      {mainExplanationSections.length > 0 && (
+        <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <h3 style={{ margin: 0 }}>{subTab === 'architecture' ? 'Architecture Explanation' : 'Request Flow Explanation'}</h3>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
+            {mainExplanationSections.map((section) => (
+              <div
+                key={section.title}
+                style={{
+                  padding: '0.9rem 1rem',
+                  borderRadius: 8,
+                  border: '1px solid rgba(148, 163, 184, 0.2)',
+                  background: 'rgba(148, 163, 184, 0.04)',
+                }}
+              >
+                <h4 style={{ margin: '0 0 0.4rem', fontSize: '0.95rem' }}>{section.title}</h4>
+                <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.55, color: 'var(--text-secondary, #cbd5e1)' }}>
+                  {section.text}
+                </p>
+              </div>
+            ))}
+          </div>
+          {caveatSection && (
+            <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted, #94a3b8)', borderTop: '1px solid rgba(148, 163, 184, 0.15)', paddingTop: '0.75rem' }}>
+              <strong>Note:</strong> {caveatSection.text}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Execution Steps (Request Flow only, cleanly below explanation) */}
+      {subTab === 'flow' && flowData?.steps?.length > 0 && (
+        <div className="panel">
+          <h3 style={{ marginTop: 0, marginBottom: '0.75rem' }}>Execution Steps ({flowData.steps.length})</h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+            {flowData.steps.map((step) => {
+              const active = step.index === selectedStepIndex
+              return (
+                <button
+                  key={step.index}
+                  type="button"
+                  onClick={() => setSelectedStepIndex(step.index)}
+                  style={{
+                    textAlign: 'left',
+                    padding: '0.55rem 0.8rem',
+                    borderRadius: 6,
+                    border: active ? '1px solid #3b82f6' : '1px solid rgba(148,163,184,0.2)',
+                    background: active ? 'rgba(59,130,246,0.1)' : 'transparent',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '0.75rem',
+                    color: 'inherit',
+                  }}
+                >
+                  <span style={{ fontSize: '0.9rem' }}>
+                    <strong>{step.index}.</strong>{' '}
+                    <span style={{ opacity: 0.75, fontSize: '0.8rem' }}>[{step.type}]</span>{' '}
+                    {step.from} &rarr; {step.to}: <code>{step.label}</code>
+                    {step.async && <span style={{ marginLeft: 6, fontSize: '0.78rem', color: '#818cf8' }}>(async)</span>}
+                  </span>
+                  {step.riskLevel && <RiskBadge level={step.riskLevel} />}
+                </button>
+              )
+            })}
+          </div>
+
+          {selectedStep && (
+            <div className="alert alert-info" style={{ marginTop: '0.75rem' }}>
+              <strong>Step {selectedStep.index}:</strong>{' '}
+              Target <code>{selectedStep.to}</code>
+              {selectedStep.layer && <> &middot; Layer: <code>{selectedStep.layer}</code></>}
+              {selectedStep.riskLevel && <> &middot; Risk: <strong>{selectedStep.riskLevel}</strong></>}
+              {selectedStep.filePath && <> &middot; File: <code>{selectedStep.filePath}</code></>}
             </div>
           )}
         </div>
-
-        <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-          <h3 style={{ margin: 0 }}>{subTab === 'architecture' ? 'Architecture Explanation' : 'Request Flow Explanation'}</h3>
-          {(activeExplanation || []).map((section) => (
-            <div key={section.title}>
-              <h4 style={{ margin: '0 0 0.25rem', fontSize: '0.95rem' }}>{section.title}</h4>
-              <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.5, color: 'var(--text-secondary, #334155)' }}>
-                {section.text}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
+      )}
     </div>
   )
 }
